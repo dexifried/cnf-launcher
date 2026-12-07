@@ -153,6 +153,7 @@ class Launcher:
         self._linux_at = 0.0
         self.presence = core.DiscordPresence()
         self._play_started_at = 0.0
+        self._diagnosis = None
         self._save_watcher = None
         self._candidates: list[str] = []
         self._searched = False
@@ -252,7 +253,8 @@ class Launcher:
         self.maybe_scan_larp(settings["larp_dir"])
         command = core.command_display(settings)
         with self.lock:
-            job = {"running": self.running(), "state": self.job_state, "kind": self.kind}
+            job = {"running": self.running(), "state": self.job_state, "kind": self.kind,
+                   "diagnosis": dict(self._diagnosis) if self._diagnosis else None}
             log = list(self.log) if with_log else []
             update = dict(self.update)
         return {
@@ -344,6 +346,8 @@ class Launcher:
             self.kind = kind
             self.job_state = "Starting"
             self._play_started_at = time.time() if kind == "play" else 0.0
+            if kind == "play":
+                self._diagnosis = None
         log_path = os.path.join(core.logs_dir(self.settings()), "play.log") if kind == "play" else None
         if kind == "play":
             self.refresh_presence()
@@ -373,15 +377,24 @@ class Launcher:
                     state = new
                     self.set_state(process, state)
         code = process.wait()
-        self.say(f"Exited with code {code}.")
+        self.say(f"Exited with code {code} ({core.exit_code_note(code)}).")
         if log_file:
-            log_file.write(f"Exited with code {code}.\n")
+            log_file.write(f"Exited with code {code} ({core.exit_code_note(code)}).\n")
             log_file.close()
         with self.lock:
             if self.process is not process:
                 return
             self.kind = ""
             self.job_state = "Ready" if code == 0 else f"Exited with code {code}"
+        if kind == "play" and code:
+            diagnosis = core.diagnose_exit(code)
+            if diagnosis:
+                urls = {"nvidia": "https://www.nvidia.com/en-us/drivers/",
+                        "amd": "https://www.amd.com/en/support/download/drivers.html",
+                        "intel": "https://www.intel.com/content/www/us/en/download-center/detect.html"}
+                diagnosis["driver_url"] = urls.get(self.gpu().get("vendor", ""), "")
+                with self.lock:
+                    self._diagnosis = diagnosis
         if kind == "play":
             self._stop_save_watcher()
             self._play_started_at = 0.0
@@ -521,6 +534,20 @@ class Launcher:
         else:
             self.say(f"Linux setup failed with code {code}. The lines above say what is missing; "
                      "the Linux card on the Play page lists each piece.")
+
+    def clear_cache(self) -> str:
+        """Deletes the CNF shader cache so the next launch rebuilds it (the common fix for stale-cache crashes)."""
+        if self.running():
+            return "Stop the game first."
+        larp_dir = self.settings()["larp_dir"].strip()
+        if not larp_dir:
+            return "No CNF folder is set."
+        cache = os.path.join(larp_dir, "cache")
+        if not os.path.isdir(cache) or not any(files for _d, _ds, files in os.walk(cache)):
+            return "There is no shader cache to clear."
+        shutil.rmtree(cache, ignore_errors=True)
+        self.say(f"Deleted the shader cache ({cache}). It rebuilds on the next launch.")
+        return "Shader cache deleted. The next launch rebuilds it (the first launch takes longer)."
 
     def set_nv_profile(self) -> str:
         """Runs the profile command once, elevated (Windows asks first). Already-set needs no elevation."""
@@ -1228,6 +1255,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             message = launcher.get_cnf()
         elif path == "/api/linux-setup":
             message = launcher.linux_setup()
+        elif path == "/api/clear-cache":
+            message = launcher.clear_cache()
         elif path == "/api/avatar-upload":
             message = launcher.upload_avatar(body.get("data"))
         elif path == "/api/backup-saves":

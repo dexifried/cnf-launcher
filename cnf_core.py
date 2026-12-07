@@ -1067,6 +1067,76 @@ def state_for_line(state: str, line: str) -> str:
     return "Running" if state == "Starting" and line.strip() else state
 
 
+def exit_code_note(code: int) -> str:
+    """A plain-English gloss for the exit codes this stack actually dies with.
+
+    Windows hands back the raw exception code; the log line would otherwise
+    just be a huge number nobody can act on.
+    """
+    u = code & 0xFFFFFFFF
+    known = {
+        0xE06D7363: "unhandled C++ exception — a native DLL (often DLSS/FSR/driver) crashed on startup",
+        0x887A0005: "DXGI_ERROR_DEVICE_REMOVED — GPU driver reset or out of VRAM; try the Series S profile and a texture cap, and update the GPU driver",
+        0xC0000005: "access violation — native code crashed",
+        0xC0000409: "fail-fast abort (stack buffer overrun check)",
+    }
+    note = known.get(u)
+    return f"0x{u:08X}" + (f" — {note}" if note else "")
+
+
+def diagnose_exit(code: int) -> dict | None:
+    """Plain-English diagnosis + next steps for a nonzero game exit, or None for a clean exit.
+
+    Actions are keys the page renders as buttons: "clear-cache" (server
+    endpoint), "series-s" (client settings change), "driver" (driver
+    download link, URL added by the server), "vc-redist" (VC++ runtime
+    download link), "open-logs".
+    """
+    if not code:
+        return None
+    u = code & 0xFFFFFFFF
+    hexcode = f"0x{u:08X}"
+    known = {
+        0xE06D7363: {
+            "title": "The game crashed in native code (unhandled C++ exception)",
+            "detail": "A native DLL — often DLSS/FSR or the GPU driver — threw during startup. The launcher and your saves are fine; this is the game process dying.",
+            "steps": ["Delete the shader cache and launch again (it rebuilds; the first launch takes longer).",
+                      "Update your GPU driver, then try again.",
+                      "If it persists, copy the last lines of the log here — they show what it was loading when it died."],
+            "actions": ["clear-cache", "driver", "open-logs"]},
+        0x887A0005: {
+            "title": "The GPU device was removed (driver reset or out of VRAM)",
+            "detail": "Windows reset the graphics driver, usually because the card ran out of memory or the driver hung. Your saves are fine.",
+            "steps": ["Switch to the Series S profile with a texture-memory cap and launch again.",
+                      "Update your GPU driver.",
+                      "Close other GPU-heavy apps (browsers, other games) before launching."],
+            "actions": ["series-s", "driver", "open-logs"]},
+        0xC0000135: {
+            "title": "A required DLL was not found",
+            "detail": "The game process could not load a system library it needs, most often the Microsoft VC++ runtime. Installing it usually fixes this outright.",
+            "steps": ["Install the VC++ runtime from the link below (official Microsoft download), then launch again.",
+                      "If it still fails, copy the last lines of the log here."],
+            "actions": ["vc-redist", "open-logs"]},
+        0xC0000005: {
+            "title": "The game crashed (access violation)",
+            "detail": "Native code read or wrote invalid memory. Often a stale shader cache or a driver bug.",
+            "steps": ["Delete the shader cache and launch again (it rebuilds).",
+                      "Update your GPU driver.",
+                      "If it persists, copy the last lines of the log here."],
+            "actions": ["clear-cache", "driver", "open-logs"]},
+    }
+    found = known.get(u)
+    if found:
+        return {"hex": hexcode, "code": code, "title": found["title"], "detail": found["detail"],
+                "steps": found["steps"], "actions": found["actions"]}
+    return {"hex": hexcode, "code": code,
+            "title": f"The game exited with code {code} ({hexcode})",
+            "detail": "The game process ended without a recognized error code. The last lines of the log usually show what it was doing.",
+            "steps": ["Delete the shader cache and launch again (it rebuilds).",
+                      "Copy the last lines of the log here for help."],
+            "actions": ["clear-cache", "open-logs"]}
+
+
 def controller_connected() -> bool:
     """Any Xbox-class controller visible to XInput right now (Windows). DualSense pads are HID, not XInput,
     so they read as absent here and larp's own auto detection still applies to them at launch."""

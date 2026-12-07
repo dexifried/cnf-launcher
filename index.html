@@ -279,6 +279,12 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
 .lang-toggle button { font: 700 11px/1 var(--font); letter-spacing: .06em; color: var(--muted); background: transparent; border: 0; padding: 7px 10px; cursor: pointer; }
 .lang-toggle button.active { background: #f1f1f2; color: #0b0b0d; }
 .lang-toggle button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.diagnosis { margin-top: 12px; background: rgba(11, 11, 13, .88); border: 1px solid rgba(255, 193, 90, .45); border-left: 3px solid var(--warn); border-radius: 8px; padding: 12px 14px; display: grid; gap: 8px; font-size: 12.5px; }
+.diagnosis[hidden] { display: none; }
+.diagnosis p { margin: 0; color: var(--muted); line-height: 1.45; }
+.diagnosis ul { margin: 0; padding-left: 18px; color: #dcdce0; display: grid; gap: 4px; line-height: 1.45; }
+.diagnosis .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.diagnosis .row > span { color: #dcdce0; }
 .toast { position: fixed; right: 22px; bottom: 22px; max-width: min(520px, calc(100vw - 44px)); background: #1d1d20; border: 1px solid #45454c; border-radius: 8px; padding: 12px 16px;
          box-shadow: 0 16px 40px rgba(0, 0, 0, .55); z-index: 20; overflow-wrap: anywhere; }
 
@@ -388,6 +394,7 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
             </div>
           </div>
           <div class="status" id="status" role="status"><b></b><span></span></div>
+          <div class="diagnosis" id="diagnosis" hidden></div>
         </div>
         <aside class="setupcard" aria-label="Setup">
           <h2 class="label" style="margin:0">Setup</h2>
@@ -741,6 +748,31 @@ const I18N_ES = {
   "Restore saves": "Restaurar partidas",
   "Checkpoint backups during play": "Respaldos de puntos de control durante la partida",
   "Checkpoint": "Punto de control",
+  "The game crashed in native code (unhandled C++ exception)": "El juego se cerró por un error interno",
+  "A native DLL — often DLSS/FSR or the GPU driver — threw during startup. The launcher and your saves are fine; this is the game process dying.": "Una DLL nativa —a menudo DLSS/FSR o el controlador gráfico— falló al iniciar. El lanzador y tus partidas están bien; es el proceso del juego el que murió.",
+  "Delete the shader cache and launch again (it rebuilds; the first launch takes longer).": "Borra la caché de shaders e inicia de nuevo (se reconstruye; el primer inicio tarda más).",
+  "Update your GPU driver, then try again.": "Actualiza el controlador de tu tarjeta gráfica e inténtalo de nuevo.",
+  "If it persists, copy the last lines of the log here — they show what it was loading when it died.": "Si sigue pasando, copia aquí las últimas líneas del registro: muestran qué estaba cargando al morir.",
+  "The GPU device was removed (driver reset or out of VRAM)": "La tarjeta gráfica se reinició (sin memoria o controlador bloqueado)",
+  "Windows reset the graphics driver, usually because the card ran out of memory or the driver hung. Your saves are fine.": "Windows reinició el controlador gráfico, normalmente porque la tarjeta se quedó sin memoria o el controlador se bloqueó. Tus partidas están bien.",
+  "Switch to the Series S profile with a texture-memory cap and launch again.": "Cambia al perfil Series S con límite de memoria de texturas e inicia de nuevo.",
+  "Update your GPU driver.": "Actualiza el controlador de tu tarjeta gráfica.",
+  "Close other GPU-heavy apps (browsers, other games) before launching.": "Cierra otras aplicaciones que usan la GPU (navegadores, otros juegos) antes de iniciar.",
+  "A required DLL was not found": "Falta una DLL necesaria",
+  "The game process could not load a system library it needs, most often the Microsoft VC++ runtime. Installing it usually fixes this outright.": "El proceso del juego no pudo cargar una librería del sistema que necesita, normalmente el runtime de VC++ de Microsoft. Instalarlo suele arreglarlo por completo.",
+  "Install the VC++ runtime from the link below (official Microsoft download), then launch again.": "Instala el runtime de VC++ desde el enlace de abajo (descarga oficial de Microsoft) e inicia de nuevo.",
+  "If it still fails, copy the last lines of the log here.": "Si sigue fallando, copia aquí las últimas líneas del registro.",
+  "The game crashed (access violation)": "El juego se cerró (violación de acceso)",
+  "Native code read or wrote invalid memory. Often a stale shader cache or a driver bug.": "El código nativo leyó o escribió memoria inválida. A menudo es una caché de shaders vieja o un error del controlador.",
+  "Delete the shader cache and launch again (it rebuilds).": "Borra la caché de shaders e inicia de nuevo (se reconstruye).",
+  "If it persists, copy the last lines of the log here.": "Si sigue pasando, copia aquí las últimas líneas del registro.",
+  "The game process ended without a recognized error code. The last lines of the log usually show what it was doing.": "El proceso del juego terminó con un código de error no reconocido. Las últimas líneas del registro suelen mostrar qué estaba haciendo.",
+  "Copy the last lines of the log here for help.": "Copia aquí las últimas líneas del registro para pedir ayuda.",
+  "Delete shader cache": "Borrar caché de shaders", "Delete cache": "Borrar caché",
+  "Delete the shader cache? It rebuilds next launch.": "¿Borrar la caché de shaders? Se reconstruye en el siguiente inicio.",
+  "Switch to Series S + texture cap": "Cambiar a Series S + límite de texturas",
+  "Update GPU driver": "Actualizar controlador gráfico", "Install VC++ runtime": "Instalar runtime de VC++",
+  "Open logs folder": "Abrir carpeta de registros",
   "Looking for game_scarlett_master.exe in the usual places…": "Buscando game_scarlett_master.exe en los lugares habituales…",
   "Found your game folder — pick one:": "Se encontró tu carpeta del juego: elige una:",
   "Found your game folders — pick one:": "Se encontraron tus carpetas del juego: elige una:",
@@ -965,6 +997,8 @@ async function act(path, body) {
 
 // ---------------------------------------------------------------- Play
 let stopAsked = false;
+let diagCacheConfirm = false;
+let diagKey = "";
 let updateAsked = false;
 let inputAsked = false;
 let optMode = "";
@@ -981,6 +1015,38 @@ function readiness() {
   if (/^Exited with code [^0]/.test(S.job.state)) return { tone: "bad", label: S.job.state, detail: "The log has the game's last lines." };
   const f = facts(S.settings);
   return { tone: "ok", label: "Ready", detail: f[0][1] + " · " + f[1][1] };
+}
+function renderDiagnosis() {
+  const box = $("diagnosis"), d = S.job && S.job.diagnosis;
+  if (!d || S.job.running) { box.hidden = true; fill(box); diagCacheConfirm = false; return; }
+  const key = d.hex + "|" + d.code;
+  if (key !== diagKey) { diagKey = key; diagCacheConfirm = false; }
+  box.hidden = false;
+  const kids = [h("b", null, d.title)];
+  if (d.detail) kids.push(h("p", null, d.detail));
+  if (d.steps && d.steps.length) kids.push(h("ul", null, d.steps.map(s => h("li", null, s))));
+  const row = [];
+  for (const a of d.actions || []) {
+    if (a === "clear-cache") {
+      if (diagCacheConfirm) {
+        row.push(h("span", null, "Delete the shader cache? It rebuilds next launch."));
+        row.push(h("button", { class: "btn light", type: "button", onclick: () => { diagCacheConfirm = false; act("clear-cache", {}); } }, "Delete cache"));
+        row.push(h("button", { class: "btn quiet", type: "button", onclick: () => { diagCacheConfirm = false; renderDiagnosis(); } }, "Cancel"));
+      } else {
+        row.push(h("button", { class: "btn", type: "button", onclick: () => { diagCacheConfirm = true; renderDiagnosis(); } }, "Delete shader cache"));
+      }
+    } else if (a === "series-s") {
+      row.push(h("button", { class: "btn", type: "button", onclick: () => change({ profile: "s", stream_auto: false, stream_mb: 2500 }) }, "Switch to Series S + texture cap"));
+    } else if (a === "driver" && d.driver_url) {
+      row.push(h("a", { class: "btn", href: d.driver_url, target: "_blank", rel: "noopener" }, "Update GPU driver"));
+    } else if (a === "vc-redist") {
+      row.push(h("a", { class: "btn light", href: "https://aka.ms/vs/17/release/vc_redist.x64.exe", target: "_blank", rel: "noopener" }, "Install VC++ runtime"));
+    } else if (a === "open-logs") {
+      row.push(h("button", { class: "btn quiet", type: "button", onclick: () => act("open", { what: "logs" }) }, "Open logs folder"));
+    }
+  }
+  if (row.length) kids.push(h("div", { class: "row" }, row));
+  fill(box, ...kids);
 }
 function renderPlay() {
   const s = S.settings, ready = readiness(), b = $("play");
@@ -1002,7 +1068,7 @@ function renderPlay() {
     inputAsked = false;
     fill(st, h("b", null, ready.label), h("span", null, ready.detail));
   }
-  renderSetups(s); renderRail(ready); renderInput(); renderGpu(); renderLinux(); renderSystemCard(); AvatarView.refresh(); renderProfiles(); chip();
+  renderSetups(s); renderRail(ready); renderInput(); renderGpu(); renderLinux(); renderSystemCard(); renderDiagnosis(); AvatarView.refresh(); renderProfiles(); chip();
   $("sample").hidden = !S.sample;
   $("logline").textContent = S.log.length ? S.log[S.log.length - 1] : "";
   const shot = $("shot"), main = $("main");

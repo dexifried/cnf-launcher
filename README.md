@@ -36,6 +36,8 @@ python -I serve.py --no-run --no-window --port 8791
   environment `bin\launch.ps1` uses (that script scrubs inherited `LARP_*`
   variables, so settings can't be passed through it). Output streams into the
   page's log drawer and to `Larp\logs\play.log`, exactly as the .cmd flow does.
+  If the game exits with a known error code, the Play screen explains it in
+  plain English with the fix steps, including a one-click shader-cache clear.
 - **Stop** asks first, then ends the game process tree.
 - **LarpLauncher.exe** (double-clickable, custom icon, no console window): a tiny stub that starts the server under `pythonw` and waits for it, so closing the launcher window — the server exits by itself shortly after — leaves nothing running behind. The Desktop carries a `CNF Launcher` shortcut to it. `Launch-CNF.bat` remains as the transparent fallback (visible console, same server) and for passing flags like `--no-run`.
 - **First-run game search**: while no valid game folder is set, the launcher automatically looks for `game_scarlett_master.exe` in the usual places (home folder, Desktop/Downloads/Documents, each drive's `Games` folder, around the Larp folder — depth-capped and pruned) and lists candidates in the Setup card with **Use this folder** buttons. Nothing is written until the user picks one; the server re-validates the exe is really there. **Find my game** / **Look again** re-runs the search. The same flow locates an existing CNF install (**Find my CNF**, marker `bin\larp.exe`), and **Download CNF** fetches the official FULL zip (hash-verified) into the configured folder when there is none.
