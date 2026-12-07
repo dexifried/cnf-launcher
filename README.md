@@ -12,9 +12,14 @@ design come from there; the CNF settings and launch logic are new, in
 
 ## Run it
 
+Grab either release zip: the plain one (~1MB, needs Python 3 installed) or
+the `-bundled` one (~14MB, Python included, nothing to install). Linux
+users want the plain zip plus their system `python3`.
+
 Double-click **`LarpLauncher.exe`** (custom icon, no console window; it
-starts `serve.py` under the bundled Python (`python\pythonw.exe`, included in
-the download — no separate Python install needed) and exits with it). It opens the page in
+starts `serve.py` under the bundled Python when you downloaded the
+`-bundled` zip (`python\pythonw.exe` included), otherwise your installed
+Python, and exits with it). It opens the page in
 its own Edge/Chrome app window and exits on its own about 12 s after the
 window is closed (a running game is never ended by that). `Launch-CNF.bat`
 remains as the transparent fallback and for passing flags like `--no-run`.
@@ -160,7 +165,8 @@ fetches the Linux FULL zip on Linux.
 - `avatars\` — preset profile pictures offered in Settings (Lucia, Jason), user-supplied
 - `Launch-CNF.bat` — double-click entry point
 
-Requires: Python 3 (stdlib only, nothing to pip install; Tkinter for the
+Requires: Python 3 (stdlib only, nothing to pip install — or none at all
+with the `-bundled` download; Tkinter for the
 folder pickers, present in the standard Windows build — without it the
 picker falls back to typing the path). The launcher itself works offline;
 it only touches the network to check for and download upstream CNF/larp
