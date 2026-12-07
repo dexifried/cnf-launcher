@@ -1,6 +1,6 @@
 @echo off
 title CNF Launcher
-cd /d "C:\Dev\Projects\cnf-launcher"
+cd /d "%~dp0"
 python -I serve.py
 if errorlevel 1 (
     echo.

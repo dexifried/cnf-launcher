@@ -1122,6 +1122,16 @@ def _pick_platform_asset(release: dict, suffix: str) -> dict | None:
     return assets[0] if assets else None
 
 
+def _asset_sha256(asset: dict) -> str:
+    """The asset's SHA-256 digest, or ValueError. Fail closed: an asset with
+    no usable digest is never downloaded or installed unverified."""
+    digest = asset.get("digest") or ""
+    sha = digest.split(":", 1)[-1] if digest.startswith("sha256:") else ""
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", sha):
+        raise ValueError("the release asset has no SHA-256 digest; refusing to use it unverified")
+    return sha.lower()
+
+
 def _platform_release(suffix: str) -> tuple[dict, dict]:
     """(release, asset) for this platform's `suffix` zip (\"update\" or \"full\").
 
@@ -1134,12 +1144,14 @@ def _platform_release(suffix: str) -> tuple[dict, dict]:
         asset = _pick_platform_asset(data, suffix)
         if not asset:
             raise ValueError(f"the latest release has no {label} {suffix.upper()} zip")
+        _asset_sha256(asset)  # fail closed before anything is downloaded
         return data, asset
     releases = _fetch_github(LATEST_URL.replace("/releases/latest", "/releases?per_page=20"))
     if isinstance(releases, list):
         for release in releases:
             asset = _pick_platform_asset(release, suffix)
             if asset:
+                _asset_sha256(asset)  # fail closed before anything is downloaded
                 return release, asset
     raise ValueError(f"no recent release has a {label} {suffix.upper()} zip")
 
@@ -1150,20 +1162,18 @@ def check_latest() -> dict:
     Returns {"tag", "asset_name", "url", "size", "sha256", "body"}; raises ValueError with a plain sentence.
     """
     data, asset = _platform_release("update")
-    digest = asset.get("digest") or ""
     return {"tag": data.get("tag_name", ""), "asset_name": asset["name"],
             "url": asset["browser_download_url"], "size": asset.get("size", 0),
-            "sha256": digest.split(":", 1)[-1] if digest.startswith("sha256:") else "",
+            "sha256": _asset_sha256(asset),
             "body": data.get("body") or ""}
 
 
 def check_latest_full() -> dict:
     """Like check_latest but the FULL zip (a first install: the whole Larp folder, nothing to build)."""
     data, asset = _platform_release("full")
-    digest = asset.get("digest") or ""
     return {"tag": data.get("tag_name", ""), "asset_name": asset["name"],
             "url": asset["browser_download_url"], "size": asset.get("size", 0),
-            "sha256": digest.split(":", 1)[-1] if digest.startswith("sha256:") else "",
+            "sha256": _asset_sha256(asset),
             "body": data.get("body") or ""}
 
 
@@ -1176,11 +1186,16 @@ def sha256_of(path: str) -> str:
 
 
 def download_update(asset: dict, dest_dir: str, say) -> str:
-    """Downloads the UPDATE zip into dest_dir, verifying size and SHA-256. Returns its path."""
+    """Downloads the UPDATE zip into dest_dir, verifying size and SHA-256. Returns its path.
+
+    Fail closed: without a well-formed SHA-256 in the asset, nothing is downloaded.
+    """
     os.makedirs(dest_dir, exist_ok=True)
     path = os.path.join(dest_dir, asset["asset_name"])
-    expected = asset.get("sha256", "")
-    if expected and os.path.isfile(path) and sha256_of(path) == expected:
+    expected = str(asset.get("sha256", "") or "").lower()
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", expected):
+        raise ValueError("refusing to download without a SHA-256 checksum; nothing was downloaded")
+    if os.path.isfile(path) and sha256_of(path) == expected:
         say(f"Already downloaded and verified: {path}")
         return path
     say("Downloading the update...")
@@ -1204,7 +1219,7 @@ def download_update(asset: dict, dest_dir: str, say) -> str:
         os.remove(path)
         raise ValueError("the download ended early; the partial file was deleted")
     say("Downloaded. Checking the file...")
-    if expected and sha256_of(path) != expected:
+    if sha256_of(path) != expected:
         os.remove(path)
         raise ValueError("checksum mismatch; the file was deleted, nothing was installed")
     say(f"Verified: {path}")

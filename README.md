@@ -69,6 +69,40 @@ The launcher's own choices live in `%APPDATA%\CNFLauncher\launcher.json`;
 everything else lives in the Larp folder's existing files, so the .cmd flow
 keeps working interchangeably.
 
+## Trust, verification, and SmartScreen
+
+- **Release zip hash**: each GitHub release lists the SHA-256 of its zip
+  in the release notes. Verify a download with
+  `Get-FileHash .\cnf-launcher-vX.Y.Z.zip` (PowerShell) or
+  `sha256sum cnf-launcher-vX.Y.Z.zip` (Linux/macOS) before running it.
+- **What hashes do and don't prove**: the launcher verifies update CNF
+  zips against the SHA-256 digest published with the upstream release,
+  and refuses to download or install any asset that has no usable
+  digest. That catches corruption and tampered downloads in transit;
+  it cannot protect against a compromised upstream account, because
+  the digest and the file come from the same release. The same applies
+  to the release-zip hash above — it proves you got the file we
+  published, not that the publisher was honest. Judge sources, then
+  verify integrity.
+- **Unsigned stub**: `LarpLauncher.exe` is not code-signed (no
+  certificate), so Windows SmartScreen may show "Windows protected
+  your PC" on first run. If you verified the zip hash, choose
+  **More info → Run anyway**. Some antivirus heuristics also flag the
+  stub because it spawns `pythonw` and waits on it; its full source is
+  `Launcher.cs` in this repo if you want to read it. You can always
+  skip the stub entirely with `Launch-CNF.bat` (now location-relative:
+  it works from the folder you unzipped to, under any name).
+- **Elevated steps run upstream code**: **Set NVIDIA profile** runs
+  `bin\larp.exe` from your CNF folder elevated (Windows asks via UAC),
+  and installing an update extracts the upstream zip over your Larp
+  folder (your own files are backed up first). Only do either with a
+  CNF folder and release zip you trust — i.e. official upstream ones.
+- **Bundled artwork**: `logo.svg`, the key art (`tile.jpg`) and the
+  preset profile avatars (`avatars\`) are artwork included with the
+  launcher as supplied by the project (see Files below for provenance).
+  They are display assets only, not code; if you fork or redistribute,
+  review their rights yourself before shipping them onward.
+
 ## Linux
 
 The launcher itself is stdlib Python, so it runs on Linux today with
@@ -125,5 +159,9 @@ fetches the Linux FULL zip on Linux.
 - `avatars\` — preset profile pictures offered in Settings (Lucia, Jason), user-supplied
 - `Launch-CNF.bat` — double-click entry point
 
-Requires: Python 3 (stdlib only; Tkinter for the folder pickers, present in
-the standard Windows build). No network use.
+Requires: Python 3 (stdlib only, nothing to pip install; Tkinter for the
+folder pickers, present in the standard Windows build — without it the
+picker falls back to typing the path). The launcher itself works offline;
+it only touches the network to check for and download upstream CNF/larp
+updates (and to download CNF on first run when you ask it to). Discord
+presence is local IPC to a running Discord client, never the network.
