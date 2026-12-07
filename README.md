@@ -1,0 +1,82 @@
+# CNF Launcher
+
+A small app-window launcher for CNF/larp (the GTA VI Xbox→PC runtime), so the
+game can be configured and started like a normal PC game — big Play button,
+plain-English settings — instead of via `series-s.cmd` / `series-x.cmd` and
+hand-edited ini files.
+
+It is a port of the **Mandy/Leonida launcher** (ProjectLeonida/mandy,
+GPL-3.0-or-later): the local server, token security, log streaming and page
+design come from there; the CNF settings and launch logic are new, in
+`cnf_core.py`. Released under GPL-3.0-or-later (see LICENSE); keep the Mandy attribution when contributing.
+
+## Run it
+
+Double-click **`LarpLauncher.exe`** (custom icon, no console window; it
+starts `serve.py` under `pythonw` and exits with it). It opens the page in
+its own Edge/Chrome app window and exits on its own about 12 s after the
+window is closed (a running game is never ended by that). `Launch-CNF.bat`
+remains as the transparent fallback and for passing flags like `--no-run`.
+
+Preview without starting anything:
+
+```
+python -I serve.py --no-run --no-window --port 8791
+```
+
+## What it does
+
+- **Play** launches `bin\larp.exe` directly with the same arguments and
+  environment `bin\launch.ps1` uses (that script scrubs inherited `LARP_*`
+  variables, so settings can't be passed through it). Output streams into the
+  page's log drawer and to `Larp\logs\play.log`, exactly as the .cmd flow does.
+- **Stop** asks first, then ends the game process tree.
+- **LarpLauncher.exe** (double-clickable, custom icon, no console window): a tiny stub that starts the server under `pythonw` and waits for it, so closing the launcher window — the server exits by itself shortly after — leaves nothing running behind. The Desktop carries a `CNF Launcher` shortcut to it. `Launch-CNF.bat` remains as the transparent fallback (visible console, same server) and for passing flags like `--no-run`.
+- **First-run game search**: while no valid game folder is set, the launcher automatically looks for `game_scarlett_master.exe` in the usual places (home folder, Desktop/Downloads/Documents, each drive's `Games` folder, around the Larp folder — depth-capped and pruned) and lists candidates in the Setup card with **Use this folder** buttons. Nothing is written until the user picks one; the server re-validates the exe is really there. **Find my game** / **Look again** re-runs the search. The same flow locates an existing CNF install (**Find my CNF**, marker `bin\larp.exe`), and **Download CNF** fetches the official FULL zip (hash-verified) into the configured folder when there is none.
+- **Input mode button** (beside Play): shows a controller glyph while controller inputs are in use, a keyboard/mouse glyph while they are. The server checks XInput every page poll, so plugging a pad in or out updates the tooltip. Clicking it asks before switching (“A restart will be required…”), then flips `controls.ini` for the next start; it refuses mid-game. Launch env follows the mode: with KB off the launcher passes no mouse-camera variable (exactly like `launch.ps1`) and forces Xbox prompt glyphs when a pad is detected, instead of upstream `auto`'s start-of-day guess.
+- **Graphics card card**: shows the detected NVIDIA card and VRAM, what its profile should be (upstream's rule: 1024 MB under 12 GB, 2048 MB at 12 GB+), and what it is now — read back with `larp.exe nv-profile`, no admin needed. When it isn't at the recommended value, a **Set NVIDIA profile** button runs the command elevated (Windows asks; click Yes) and re-reads the value afterwards. Already-set cards just say so, no button, no prompt.
+- **Profiles**: each profile has its own saves folder (`Larp\profiles\<name>\data`; the built-in “Player 1” keeps using your original `Larp\data`, so nothing moves) and its own profile picture (Settings → Launcher → Profile picture; without one, the tile key art shows in the round button). Create/switch/remove in Settings → Profiles; switching and deleting refuse while the game is running, and the default profile can't be removed. The active profile's folder is passed to the game as `LARP_DATA_DIR` at launch.
+- **Saves**: the game keeps one live save (overwritten in place, version-stamped) plus its `storage\` companion — they must travel together, so the launcher snapshots the pair. **Back up saves now** makes a dated copy under `Larp\save-snapshots\<profile>\`; **Auto-backup before each launch** (default on, newest 20 kept) timestamps one every Play. Any snapshot can be **Restored** (confirm first; your current saves are snapshotted as “Before restore” before the swap, and everything refuses while the game is running). Snapshots are per-profile, following the active profile's data folder. Archiving a snapshot exempts it from pruning forever (Archived pill; Unarchive reinstates the newest-20 rule for autos). The round button at top right opens a profile switcher (About moved into Settings); the preset row's “+” tile opens a drag/zoom cropper for your own photo. Opening shows a spinner loader that fades into the app once state is ready.
+- **Updates**: on open (and via “Check for updates” on the About page) the launcher asks GitHub for the newest stable larp release. When one is waiting, a centered modal shows the parsed patch notes (headed bullet sections plus the shader-cache impact line) with **Download & verify** (the Windows UPDATE zip, SHA-256 checked against GitHub's published digest, staged in the sibling `Larp-updates\` folder) and **Install** (backs up `options.ini`/`controls.ini`/`game-dir.txt`/`BUILD.txt` first, extracts over the Larp folder, leaves saves and cache alone). A shader-rebuild meter (from the release's cache-impact line) sits under the warning. Closing the modal (X / Later / Esc) hides it for that session; the amber Update card on the Play page remains as the persistent affordance. The game can't be installed over while it's running.
+- **Settings** (saved as you change them):
+  - Game folder / CNF folder, with Browse buttons and found/not-found verdicts.
+    The game folder is mirrored into `game-dir.txt`, the file `configure.cmd`
+    writes and `launch.ps1` reads.
+  - **Auto-optimize (experimental)** and **Reset**: optimize detects the graphics
+    card's memory and sets the console profile, frame-rate cap and texture cap
+    for that tier (upstream's setup table), after saving your current settings
+    to `%APPDATA%\CNFLauncher\pre-optimize.json`. The confirm says plainly that
+    results vary and better performance isn't guaranteed; controls, folders and
+    the picture choice are never touched, and DLSS mode stays in the game's F10
+    menu. Reset then offers both “restore my pre-optimize settings” (when a
+    snapshot exists) and CNF defaults for the detected card. Both refuse while
+    the game is running.
+  - Console profile (Series S / Series X), frame-rate cap (30/40/60), and the
+    texture-memory cap — these write `options.ini`, the same file
+    `series-s.cmd` reads, so both launchers always agree.
+  - Mouse & keyboard controls (writes `controls.ini`, the same switch as the
+    in-game F10 menu) and mouse camera mode (direct 1:1 vs stick), skip-intro.
+  - Optional background picture behind Play (a PNG/JPEG/WebP on this PC).
+- The **⋮ menu** beside Play holds three ready setups (Recommended for this
+  PC / Lightest / Best picture) plus “Copy the command”.
+- The **Setup card** on the Play page shows, in plain words, whether the game
+  folder, CNF runtime and saves/cache are in place. Version is read from
+  `BUILD.txt`.
+
+The launcher's own choices live in `%APPDATA%\CNFLauncher\launcher.json`;
+everything else lives in the Larp folder's existing files, so the .cmd flow
+keeps working interchangeably.
+
+## Files
+
+- `serve.py` — stdlib-only local server + launcher logic (ported from Mandy)
+- `cnf_core.py` — CNF settings, checks, launch command
+- `index.html` — the page (Mandy's design/art engine, CNF settings)
+- `logo.svg` — the GTA VI logo (Wikimedia Commons, “Grand Theft Auto VI logo.svg”, public domain per Commons metadata; © Rockstar Games)
+- `tile.jpg` — the rail tile's key art (user-supplied)
+- `LarpLauncher.exe` / `Launcher.cs` / `tile.ico` — the windowless stub and its icon (build: `csc /target:winexe /win32icon:tile.ico /out:LarpLauncher.exe Launcher.cs`)
+- `avatars\` — preset profile pictures offered in Settings (Lucia, Jason), user-supplied
+- `Launch-CNF.bat` — double-click entry point
+
+Requires: Python 3 (stdlib only; Tkinter for the folder pickers, present in
+the standard Windows build). No network use.
