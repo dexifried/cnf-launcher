@@ -445,6 +445,7 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
             <div class="profile-new">
               <button class="btn" type="button" id="backup-btn">Back up saves now</button>
               <span class="switch-row"><label class="switch"><input type="checkbox" id="autobackup-toggle" aria-label="Auto-backup before each launch"><i></i></label><span>Auto-backup before each launch</span></span>
+              <span class="switch-row"><label class="switch"><input type="checkbox" id="checkpoint-toggle" aria-label="Checkpoint backups during play"><i></i></label><span>Checkpoint backups during play</span></span>
             </div>
             <div id="save-confirm" hidden></div>
           </div>
@@ -706,6 +707,8 @@ const I18N_ES = {
   "CNF defaults": "Valores predeterminados de CNF", "Reset settings. ": "Restablecer configuración. ",
   "CNF defaults for this PC: Series S/X by graphics memory, 60 fps cap, game-decided textures, controller inputs. Your folders and picture choice stay.": "Valores predeterminados de CNF para esta PC: Series S/X según la memoria gráfica, límite de 60 fps, texturas a decisión del juego, controles con mando. Tus carpetas y tu imagen quedan como están.",
   "Windows will ask for administrator permission — click Yes.": "Windows pedirá permiso de administrador: haz clic en Sí.",
+  "— AMD card. The AMD build is selected automatically for updates.": "— Tarjeta AMD. La versión para AMD se selecciona automáticamente para las actualizaciones.",
+  "— integrated graphics. CNF needs a discrete NVIDIA or AMD card.": "— gráficos integrados. CNF necesita una tarjeta dedicada NVIDIA o AMD.",
   "CNF on Linux runs the Windows build through Proton. Finish this setup once:": "CNF en Linux ejecuta la versión de Windows mediante Proton. Termina esta instalación una vez:",
   "umu-run (Proton runner)": "umu-run (ejecutor de Proton)",
   "Setup tools (winetricks + cabextract)": "Herramientas de instalación (winetricks + cabextract)",
@@ -736,6 +739,8 @@ const I18N_ES = {
   "No backups yet. One click above — or the automatic one before each launch — starts the list.": "Aún no hay respaldos. Un clic arriba —o el automático antes de cada inicio— empieza la lista.",
   "Your current saves are backed up first, so this can be undone. The game must be stopped.": "Tus partidas actuales se respaldan primero, así que se puede deshacer. El juego debe estar detenido.",
   "Restore saves": "Restaurar partidas",
+  "Checkpoint backups during play": "Respaldos de puntos de control durante la partida",
+  "Checkpoint": "Punto de control",
   "Looking for game_scarlett_master.exe in the usual places…": "Buscando game_scarlett_master.exe en los lugares habituales…",
   "Found your game folder — pick one:": "Se encontró tu carpeta del juego: elige una:",
   "Found your game folders — pick one:": "Se encontraron tus carpetas del juego: elige una:",
@@ -842,6 +847,7 @@ for (const img of document.querySelectorAll("img[data-logo]")) {
 // stream_budget are options.ini's, kb_enabled is controls.ini's.
 const DEFAULTS = { larp_dir: "", game_dir: "", proton_dir: "", profile: "s", frame_rate: "60", stream_budget: "default",
   stream_auto: true, stream_mb: 2500, kb_enabled: false, mouse_camera: "direct", skip_intro: true, background: "",
+  checkpoint_backups: true,
   discord_enabled: true, discord_client_id: "1579510903324410060", language: "en" };
 const GROUPS = [
   { title: "Folders", fields: [
@@ -1152,6 +1158,14 @@ function renderGpu() {
   card.hidden = false;
   const gb = Math.round(g.vram_mb / 1024 * 10) / 10;
   const head = [h("b", null, g.name + " · " + gb + " GB")];
+  if (g.vendor === "amd") {
+    fill($("gpu-body"), h("p", null, [...head, " — AMD card. The AMD build is selected automatically for updates."]));
+    return;
+  }
+  if (g.vendor === "intel") {
+    fill($("gpu-body"), h("p", null, [...head, " — integrated graphics. CNF needs a discrete NVIDIA or AMD card."]));
+    return;
+  }
   if (g.profile_mb === g.recommended_mb) {
     fill($("gpu-body"), h("p", null, [...head, " — NVIDIA profile already set to " + g.recommended_mb + " MB."]));
   } else if (g.setting) {
@@ -1328,10 +1342,12 @@ function renderSaves() {
     : "No save yet for this profile — the first launch creates one. Backing up keeps dated copies you can restore later.";
   const tg = $("autobackup-toggle");
   if (tg) tg.checked = !!S.settings.auto_backup;
+  const cgtg = $("checkpoint-toggle");
+  if (cgtg) cgtg.checked = !!S.settings.checkpoint_backups;
   const btn = $("backup-btn");
   if (btn) btn.disabled = S.job.running;
   const rows = (S.snapshots || []).map(sn => {
-    const label = sn.kind === "auto" ? "Auto-backup" : sn.kind === "manual" ? "Manual backup" : "Before restore";
+    const label = sn.kind === "auto" ? "Auto-backup" : sn.kind === "manual" ? "Manual backup" : sn.kind === "checkpoint" ? "Checkpoint" : "Before restore";
     return h("li", null,
       h("div", { class: "grow" }, h("b", null, fmtWhen(sn.time) + " · " + label), h("small", null, fmtSize(sn.size))),
       sn.archived ? h("span", { class: "tagline" }, "Archived") : null,
@@ -1593,6 +1609,7 @@ for (const b of document.querySelectorAll("#lang-toggle button")) b.addEventList
 });
 $("backup-btn").addEventListener("click", () => act("backup-saves", {}));
 $("autobackup-toggle").addEventListener("change", e => change({ auto_backup: e.target.checked }));
+$("checkpoint-toggle").addEventListener("change", e => change({ checkpoint_backups: e.target.checked }));
 $("shot").addEventListener("load", e => {   // how bright the capture is where the words sit
   const c = document.createElement("canvas"); c.width = 32; c.height = 18;
   const g = c.getContext("2d"); g.drawImage(e.target, 0, 0, 32, 18);

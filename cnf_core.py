@@ -61,6 +61,7 @@ DEFAULTS: dict = {
     "mouse_camera": "direct",  # or "stick"
     "skip_intro": True,
     "auto_backup": True,
+    "checkpoint_backups": True,
     "background": "",
     "proton_dir": "",          # Linux only: chosen Proton folder (PROTONPATH); "" = auto-detect
     "discord_enabled": True,
@@ -75,7 +76,8 @@ CHOICES = {
     "language": ("en", "es"),
 }
 # Only these keys are the launcher's own; the rest live in the Larp folder's files.
-OWN_KEYS = ("larp_dir", "game_dir", "profile", "mouse_camera", "skip_intro", "background", "auto_backup", "proton_dir",
+OWN_KEYS = ("larp_dir", "game_dir", "profile", "mouse_camera", "skip_intro", "background", "auto_backup",
+            "checkpoint_backups", "proton_dir",
             "discord_enabled", "discord_client_id", "language")
 
 
@@ -142,7 +144,7 @@ def normalise(data: object) -> dict:
     else:
         pair = _pair_from_budget(data.get("stream_budget"), mb_in) or (True, _mb_or(mb_in), "default")
     settings["stream_auto"], settings["stream_mb"], settings["stream_budget"] = pair
-    for key in ("kb_enabled", "skip_intro", "auto_backup", "discord_enabled"):
+    for key in ("kb_enabled", "skip_intro", "auto_backup", "checkpoint_backups", "discord_enabled"):
         if isinstance(data.get(key), bool):
             settings[key] = data[key]
     if not re.fullmatch(r"\d{5,24}", settings.get("discord_client_id", "")):
@@ -430,6 +432,10 @@ def snapshot_save(settings: dict, kind: str = "manual", keep_auto: int = 20) -> 
         autos = [s for s in list_snapshots(settings) if s["kind"] == "auto" and not s["archived"]]
         for old in autos[keep_auto:]:
             shutil.rmtree(os.path.join(snapshots_root(settings["larp_dir"]), pid, old["id"]), ignore_errors=True)
+    if kind == "checkpoint":
+        checkpoints = [s for s in list_snapshots(settings) if s["kind"] == "checkpoint" and not s["archived"]]
+        for old in checkpoints[20:]:
+            shutil.rmtree(os.path.join(snapshots_root(settings["larp_dir"]), pid, old["id"]), ignore_errors=True)
     return dest
 
 
@@ -443,7 +449,7 @@ def list_snapshots(settings: dict) -> list[dict]:
             path = os.path.join(root, name)
             if not os.path.isdir(path):
                 continue
-            kind = next((k for k in ("pre-restore", "auto", "manual") if name.startswith(k + "-")), "saved")
+            kind = next((k for k in ("pre-restore", "checkpoint", "auto", "manual") if name.startswith(k + "-")), "saved")
             size = 0
             for dirpath, _dirs, files in os.walk(path):
                 for filename in files:
@@ -456,7 +462,7 @@ def list_snapshots(settings: dict) -> list[dict]:
                 when = datetime.strptime(stamp, "%Y%m%d-%H%M%S").timestamp()
             except ValueError:
                 when = os.path.getmtime(path)
-            out.append({"id": name, "kind": kind if kind in ("auto", "manual", "pre-restore") else "saved",
+            out.append({"id": name, "kind": kind if kind in ("auto", "manual", "pre-restore", "checkpoint") else "saved",
                         "time": when, "size": size,
                         "archived": os.path.isfile(os.path.join(path, "ARCHIVED"))})
     out.sort(key=lambda s: (not s["archived"], -s["time"]))
@@ -466,7 +472,7 @@ def list_snapshots(settings: dict) -> list[dict]:
 def restore_snapshot(settings: dict, snap_id: str) -> str:
     """Restores a snapshot's saves+storage over the live ones; the current state is snapshotted first."""
     import shutil
-    if not re.fullmatch(r"(auto|manual|pre-restore)-\d{8}-\d{6}", snap_id or ""):
+    if not re.fullmatch(r"(auto|manual|pre-restore|checkpoint)-\d{8}-\d{6}", snap_id or ""):
         raise ValueError("That backup is not here any more.")
     pid = settings.get("active_profile", "default")
     source_root = os.path.join(snapshots_root(settings["larp_dir"]), pid, snap_id)
@@ -486,7 +492,7 @@ def restore_snapshot(settings: dict, snap_id: str) -> str:
 
 def set_archived(settings: dict, snap_id: str, archived: bool) -> None:
     """Marks/unmarks a snapshot as archived: archived snapshots are exempt from auto-pruning, forever."""
-    if not re.fullmatch(r"(auto|manual|pre-restore)-\d{8}-\d{6}", snap_id or ""):
+    if not re.fullmatch(r"(auto|manual|pre-restore|checkpoint)-\d{8}-\d{6}", snap_id or ""):
         raise ValueError("That backup is not here any more.")
     folder = os.path.join(snapshots_root(settings["larp_dir"]), settings.get("active_profile", "default"), snap_id)
     if not os.path.isdir(folder):
@@ -513,6 +519,79 @@ def current_save_info(settings: dict) -> dict | None:
                 size += st.st_size
                 newest = max(newest, st.st_mtime)
     return {"time": newest, "size": size} if newest else None
+
+
+class SaveWatcher:
+    """Calls back once per settled autosave while the game runs.
+
+    The game never logs a successful autosave (the layer only warns on
+    failure), but every autosave writes a fresh version folder
+    (v<N>/manifest + blobs) under saves/<user>/<container>/. We poll that
+    subtree's (path, size, mtime) signature: a change starts a settle
+    countdown, and when the signature is stable for `settle_polls`
+    consecutive polls the callback fires exactly once. The signature at
+    start() is the baseline, so only writes during play trigger. Only the
+    saves subtree is watched — temp/telemetry churn elsewhere in the data
+    folder would false-trigger constantly.
+    """
+
+    def __init__(self, saves_dir: str, callback, poll_interval: float = 3.0, settle_polls: int = 2):
+        self.saves_dir = saves_dir
+        self.callback = callback
+        self.poll_interval = poll_interval
+        self.settle_polls = settle_polls
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def _signature(self) -> tuple:
+        sig = []
+        if os.path.isdir(self.saves_dir):
+            for dirpath, _dirs, files in os.walk(self.saves_dir):
+                for filename in files:
+                    path = os.path.join(dirpath, filename)
+                    try:
+                        st = os.stat(path)
+                    except OSError:
+                        continue
+                    sig.append((path, st.st_size, int(st.st_mtime * 1000)))
+        sig.sort()
+        return tuple(sig)
+
+    def _run(self) -> None:
+        baseline = self._signature()
+        previous = baseline
+        stable_polls = 0
+        while not self._stop.wait(self.poll_interval):
+            sig = self._signature()
+            if sig == baseline:
+                stable_polls = 0
+                previous = sig
+                continue
+            if sig == previous:
+                stable_polls += 1
+                if stable_polls >= self.settle_polls:
+                    try:
+                        self.callback()
+                    except Exception:
+                        pass  # a failed checkpoint must never take the watcher (or game) down
+                    baseline = sig
+                    stable_polls = 0
+            else:
+                stable_polls = 0
+            previous = sig
+
+    def start(self) -> None:
+        if self._thread is not None and self._thread.is_alive():
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._run, name="save-watcher", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=self.poll_interval + 2)
+            self._thread = None
 
 
 # ---------------------------------------------------------------- graphics card / NVIDIA profile
@@ -542,9 +621,95 @@ def profile_mb_now(larp_dir: str) -> int | None:
     return int(match.group(1)) if match else None
 
 
+def _probe_gpu_windows() -> dict:
+    """Best-effort primary-GPU probe on Windows via the display-class registry keys.
+
+    Returns {"vendor", "name", "vram_mb"} for the largest adapter found, or the
+    zero dict. Never raises: detection is advisory, picking wrong must not crash.
+    """
+    empty = {"vendor": "", "name": "", "vram_mb": 0}
+    try:
+        import winreg
+        base = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
+        best = None
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, base) as root:
+            for i in range(64):
+                try:
+                    key = winreg.OpenKey(root, f"{i:04d}")
+                except OSError:
+                    break
+                with key:
+                    def _value(name):
+                        try:
+                            return winreg.QueryValueEx(key, name)[0]
+                        except OSError:
+                            return None
+                    desc = _value("DriverDesc") or _value("Device Desc") or ""
+                    if not desc or "Basic Display" in str(desc):
+                        continue
+                    raw = _value("HardwareInformation.qwMemorySize")
+                    if isinstance(raw, (bytes, bytearray)):
+                        vram = int.from_bytes(raw, "little") // 1048576
+                    elif isinstance(raw, int):
+                        vram = raw // 1048576
+                    else:
+                        vram = 0
+                    low = str(desc).lower()
+                    vendor = ("nvidia" if "nvidia" in low else
+                              "amd" if ("amd" in low or "radeon" in low) else
+                              "intel" if "intel" in low else "")
+                    score = (vram, 1 if vendor in ("nvidia", "amd") else 0)
+                    if best is None or score > best[0]:
+                        best = (score, {"vendor": vendor, "name": str(desc), "vram_mb": vram})
+        return best[1] if best else empty
+    except Exception:
+        return empty
+
+
+def _probe_gpu_linux() -> dict:
+    """Best-effort primary-GPU probe on Linux via DRM sysfs (vendor ids 0x1002/0x10de/0x8086)."""
+    import glob
+    empty = {"vendor": "", "name": "", "vram_mb": 0}
+    try:
+        best = None
+        for device in sorted(glob.glob("/sys/class/drm/card*/device")):
+            def _read(name):
+                try:
+                    with open(os.path.join(device, name), encoding="utf-8", errors="replace") as f:
+                        return f.read().strip()
+                except OSError:
+                    return ""
+            vendor = {"0x10de": "nvidia", "0x1002": "amd", "0x8086": "intel"}.get(_read("vendor").lower(), "")
+            if not vendor:
+                continue
+            name = _read("label") or _read("product_name") or vendor
+            try:
+                vram = int(_read("mem_info_vram_total") or 0) // 1048576
+            except ValueError:
+                vram = 0
+            score = (vram, 1 if vendor in ("nvidia", "amd") else 0)
+            if best is None or score > best[0]:
+                best = (score, {"vendor": vendor, "name": name, "vram_mb": vram})
+        return best[1] if best else empty
+    except Exception:
+        return empty
+
+
+def gpu_vendor() -> str:
+    """The primary GPU vendor: "nvidia", "amd", "intel", or "" when unknown.
+
+    CNF_GPU_VENDOR overrides (support/testing on a machine without the card).
+    """
+    override = os.environ.get("CNF_GPU_VENDOR", "").strip().lower()
+    if override in ("nvidia", "amd", "intel"):
+        return override
+    probe = _probe_gpu_windows() if WINDOWS else _probe_gpu_linux()
+    return probe["vendor"]
+
+
 def gpu_info(larp_dir: str) -> dict:
     """The NVIDIA card (name, VRAM, driver), what its profile should be, and what it is now."""
-    info = {"detected": False, "name": "", "vram_mb": 0, "driver": "",
+    info = {"detected": False, "vendor": "", "name": "", "vram_mb": 0, "driver": "",
             "recommended_mb": 0, "profile_mb": None}
     # A missing larp_dir must not hide a present card: subprocess with a bad cwd fails before
     # nvidia-smi even runs. Fall back to "." (the fresh-install/GPU-card-on-a-new-Linux-box case).
@@ -562,9 +727,16 @@ def gpu_info(larp_dir: str) -> dict:
             # On Linux bin/larp.exe is a Windows binary for Proton, not something to exec directly
             # just to ask its profile; the heap question is Windows/NVIDIA-driver business anyway.
             profile = profile_mb_now(larp_dir) if WINDOWS else None
-            info.update({"detected": True, "name": parts[0], "vram_mb": vram, "driver": parts[2],
+            info.update({"detected": True, "vendor": "nvidia", "name": parts[0], "vram_mb": vram, "driver": parts[2],
                          "recommended_mb": recommended_profile_mb(vram),
                          "profile_mb": profile})
+    if not info["detected"]:
+        # AMD/Intel (or an NVIDIA card nvidia-smi missed): name/VRAM from the OS probe.
+        # recommended/profile stay 0/None — the heap profile setting is NVIDIA-only.
+        probe = _probe_gpu_windows() if WINDOWS else _probe_gpu_linux()
+        if probe["name"]:
+            info.update({"detected": True, "vendor": probe["vendor"], "name": probe["name"],
+                         "vram_mb": probe["vram_mb"]})
     return info
 
 
@@ -1101,12 +1273,16 @@ def _latest_release_data() -> dict:
     return _fetch_github(LATEST_URL)
 
 
-def _pick_platform_asset(release: dict, suffix: str) -> dict | None:
+def _pick_platform_asset(release: dict, suffix: str, vendor: str | None = None) -> dict | None:
     """This platform's UPDATE/FULL asset in one release, or None.
 
-    Windows keeps the long-standing rule (windows asset, never the amd build). Linux picks
-    the linux asset, preferring the generic build over an amd-specific one when both exist.
+    Windows: AMD systems get the windows-amd build, everyone else the generic
+    (NVIDIA) build — never the other vendor's. Linux has a single build for
+    all vendors (AMD FSR 4 capability comes from the Proton choice upstream),
+    preferring the generic asset over an amd-specific one if both ever exist.
     """
+    if vendor is None:
+        vendor = gpu_vendor()
     token = "windows" if WINDOWS else "linux"
 
     def _ok(name: str) -> bool:
@@ -1114,10 +1290,12 @@ def _pick_platform_asset(release: dict, suffix: str) -> dict | None:
         if not low.endswith(f"-{suffix}.zip") or token not in low:
             return False
         if WINDOWS:
-            return "amd" not in low
+            return ("amd" in low) if vendor == "amd" else ("amd" not in low)
         return "windows" not in low
 
     assets = [a for a in release.get("assets", []) if _ok(a.get("name", ""))]
+    if WINDOWS:
+        return assets[0] if assets else None
     assets.sort(key=lambda a: "amd" in a.get("name", "").lower())
     return assets[0] if assets else None
 
@@ -1135,13 +1313,15 @@ def _asset_sha256(asset: dict) -> str:
 def _platform_release(suffix: str) -> tuple[dict, dict]:
     """(release, asset) for this platform's `suffix` zip (\"update\" or \"full\").
 
-    Windows tracks releases/latest as before. Linux builds are prereleases, which that
-    endpoint never returns, so scan the recent list for the first Linux asset instead.
+    Generic Windows tracks releases/latest as before. Linux builds and the
+    Windows AMD builds are prereleases, which that endpoint never returns,
+    so for those scan the recent list for the first matching asset instead.
     """
     label = "Windows" if WINDOWS else "Linux"
-    if WINDOWS:
+    vendor = gpu_vendor()
+    if WINDOWS and vendor != "amd":
         data = _latest_release_data()
-        asset = _pick_platform_asset(data, suffix)
+        asset = _pick_platform_asset(data, suffix, vendor)
         if not asset:
             raise ValueError(f"the latest release has no {label} {suffix.upper()} zip")
         _asset_sha256(asset)  # fail closed before anything is downloaded
@@ -1149,7 +1329,7 @@ def _platform_release(suffix: str) -> tuple[dict, dict]:
     releases = _fetch_github(LATEST_URL.replace("/releases/latest", "/releases?per_page=20"))
     if isinstance(releases, list):
         for release in releases:
-            asset = _pick_platform_asset(release, suffix)
+            asset = _pick_platform_asset(release, suffix, vendor)
             if asset:
                 _asset_sha256(asset)  # fail closed before anything is downloaded
                 return release, asset

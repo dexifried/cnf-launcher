@@ -153,6 +153,7 @@ class Launcher:
         self._linux_at = 0.0
         self.presence = core.DiscordPresence()
         self._play_started_at = 0.0
+        self._save_watcher = None
         self._candidates: list[str] = []
         self._searched = False
         self._lcandidates: list[str] = []
@@ -179,6 +180,32 @@ class Launcher:
         self.presence.update(core.discord_activity(
             settings, playing=playing, started_at=self._play_started_at if playing else None))
         self.presence.start()
+
+    def _start_save_watcher(self) -> None:
+        """Watches the live saves folder for autosaves while the game runs (see SaveWatcher)."""
+        self._stop_save_watcher()
+        settings = self.settings()
+        if not settings.get("checkpoint_backups", True):
+            return
+        saves_dir = os.path.join(core._container_dir(core.data_dir(settings)), "saves")
+        watcher = core.SaveWatcher(saves_dir, self._checkpoint_saved)
+        self._save_watcher = watcher
+        watcher.start()
+
+    def _stop_save_watcher(self) -> None:
+        if self._save_watcher is not None:
+            self._save_watcher.stop()
+            self._save_watcher = None
+
+    def _checkpoint_saved(self) -> None:
+        """An autosave settled: snapshot it so that mission point stays replayable."""
+        try:
+            core.snapshot_save(self.settings(), kind="checkpoint")
+        except Exception as err:
+            self.say(f"Checkpoint backup failed ({err}).")
+            return
+        self.say("Autosave detected — backed up a checkpoint you can restore from Saves.")
+        self._send("state", None)
 
     def background(self, settings: dict) -> str:
         return background_picture(settings)
@@ -320,6 +347,7 @@ class Launcher:
         log_path = os.path.join(core.logs_dir(self.settings()), "play.log") if kind == "play" else None
         if kind == "play":
             self.refresh_presence()
+            self._start_save_watcher()
         self.say("> " + shown)
         self._send("state", None)
         threading.Thread(target=self._follow, args=(process, kind, log_path), daemon=True).start()
@@ -355,6 +383,7 @@ class Launcher:
             self.kind = ""
             self.job_state = "Ready" if code == 0 else f"Exited with code {code}"
         if kind == "play":
+            self._stop_save_watcher()
             self._play_started_at = 0.0
             self.refresh_presence()
         self._send("state", None)
