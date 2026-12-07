@@ -35,6 +35,8 @@ python -I serve.py --no-run --no-window --port 8791
 - **First-run game search**: while no valid game folder is set, the launcher automatically looks for `game_scarlett_master.exe` in the usual places (home folder, Desktop/Downloads/Documents, each drive's `Games` folder, around the Larp folder — depth-capped and pruned) and lists candidates in the Setup card with **Use this folder** buttons. Nothing is written until the user picks one; the server re-validates the exe is really there. **Find my game** / **Look again** re-runs the search. The same flow locates an existing CNF install (**Find my CNF**, marker `bin\larp.exe`), and **Download CNF** fetches the official FULL zip (hash-verified) into the configured folder when there is none.
 - **Input mode button** (beside Play): shows a controller glyph while controller inputs are in use, a keyboard/mouse glyph while they are. The server checks XInput every page poll, so plugging a pad in or out updates the tooltip. Clicking it asks before switching (“A restart will be required…”), then flips `controls.ini` for the next start; it refuses mid-game. Launch env follows the mode: with KB off the launcher passes no mouse-camera variable (exactly like `launch.ps1`) and forces Xbox prompt glyphs when a pad is detected, instead of upstream `auto`'s start-of-day guess.
 - **Graphics card card**: shows the detected NVIDIA card and VRAM, what its profile should be (upstream's rule: 1024 MB under 12 GB, 2048 MB at 12 GB+), and what it is now — read back with `larp.exe nv-profile`, no admin needed. When it isn't at the recommended value, a **Set NVIDIA profile** button runs the command elevated (Windows asks; click Yes) and re-reads the value afterwards. Already-set cards just say so, no button, no prompt.
+- **Discord rich presence (optional)**: shows “In CNF Launcher” on your Discord profile while the launcher is open, and “Playing GTA VI” with elapsed time, console profile and frame-rate cap while the game runs. It speaks Discord's local IPC protocol directly (no SDK, no network — the desktop client must be running, and it reconnects quietly when Discord restarts). It ships preconfigured with the CNF Launcher Discord app (toggle on by default); to use your own app instead, create one at discord.com/developers/applications and paste its Application ID into Settings → Launcher → Discord app ID. Clearing the ID or switching the toggle off stops all presence traffic. Presence is text-only by design (no artwork assets to configure).
+- **Language (English/Español)**: Settings → Launcher → Language switches the whole launcher UI between English and Spanish (saved with your other launcher choices; the setup checks follow it too). Server log lines and a few rare error messages still come through in English.
 - **Profiles**: each profile has its own saves folder (`Larp\profiles\<name>\data`; the built-in “Player 1” keeps using your original `Larp\data`, so nothing moves) and its own profile picture (Settings → Launcher → Profile picture; without one, the tile key art shows in the round button). Create/switch/remove in Settings → Profiles; switching and deleting refuse while the game is running, and the default profile can't be removed. The active profile's folder is passed to the game as `LARP_DATA_DIR` at launch.
 - **Saves**: the game keeps one live save (overwritten in place, version-stamped) plus its `storage\` companion — they must travel together, so the launcher snapshots the pair. **Back up saves now** makes a dated copy under `Larp\save-snapshots\<profile>\`; **Auto-backup before each launch** (default on, newest 20 kept) timestamps one every Play. Any snapshot can be **Restored** (confirm first; your current saves are snapshotted as “Before restore” before the swap, and everything refuses while the game is running). Snapshots are per-profile, following the active profile's data folder. Archiving a snapshot exempts it from pruning forever (Archived pill; Unarchive reinstates the newest-20 rule for autos). The round button at top right opens a profile switcher (About moved into Settings); the preset row's “+” tile opens a drag/zoom cropper for your own photo. Opening shows a spinner loader that fades into the app once state is ready.
 - **Updates**: on open (and via “Check for updates” on the About page) the launcher asks GitHub for the newest stable larp release. When one is waiting, a centered modal shows the parsed patch notes (headed bullet sections plus the shader-cache impact line) with **Download & verify** (the Windows UPDATE zip, SHA-256 checked against GitHub's published digest, staged in the sibling `Larp-updates\` folder) and **Install** (backs up `options.ini`/`controls.ini`/`game-dir.txt`/`BUILD.txt` first, extracts over the Larp folder, leaves saves and cache alone). A shader-rebuild meter (from the release's cache-impact line) sits under the warning. Closing the modal (X / Later / Esc) hides it for that session; the amber Update card on the Play page remains as the persistent affordance. The game can't be installed over while it's running.
@@ -66,6 +68,43 @@ python -I serve.py --no-run --no-window --port 8791
 The launcher's own choices live in `%APPDATA%\CNFLauncher\launcher.json`;
 everything else lives in the Larp folder's existing files, so the .cmd flow
 keeps working interchangeably.
+
+## Linux
+
+The launcher itself is stdlib Python, so it runs on Linux today with
+`python3 serve.py` (the `.exe` stub is Windows-only and simply not needed;
+the folder picker falls back to typing the path when Tkinter is absent).
+Playing needs upstream's Linux build: the same `bin\larp.exe` (a Windows
+binary), launched through Proton by its `linux/run.sh` — so on Linux the
+launcher drives `run.sh` instead of `larp.exe` directly, with this
+launcher's settings translated into run.sh's pass-through arguments and
+`LARP_*` environment.
+
+Linux needs a few host pieces Windows bundles invisibly, and the Play
+page's **Linux setup card** names whatever is missing (Proton found or
+not, `umu-run`, the setup tools, a Vulkan driver, the one-time Proton
+prefix) with the install command for your distro family:
+
+- **Proton**: Proton Experimental via Steam, or GE-Proton unpacked from
+  GitHub with its folder chosen in Settings → Proton folder (the card
+  also honours `PROTONPATH` and Steam's own folders, like upstream).
+- **`umu-run` + `winetricks` + `cabextract`**: with your package manager
+  (the card shows the exact command). These are never installed silently
+  — no sudo from the launcher.
+- **One-click setup**: once Proton and the tools are present, **Run Linux
+  setup** runs upstream's `linux/setup.sh` (user-space: Proton prefix +
+  Microsoft's `d3dcompiler_47.dll`) with output in the log drawer.
+- **Vulkan driver** for your GPU (Mesa for AMD/Intel, your NVIDIA package).
+
+Differences from Windows worth knowing: saves/cache live upstream's way,
+outside the install folder — `~/.local/share/larp/data` and
+`~/.cache/larp` by default (per-profile bases under the data dir for
+non-default profiles, each with its own Proton prefix). Snapshots and
+auto-backup follow the same resolver. The NVIDIA profile card is
+Windows-only business and stays hidden on Linux. Updates on Linux track
+upstream's Linux releases (currently prereleases, so the newest stable
+Windows-only release is skipped). First-run CNF search/install likewise
+fetches the Linux FULL zip on Linux.
 
 ## Files
 

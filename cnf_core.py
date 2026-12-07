@@ -18,13 +18,19 @@ and to logs\\play.log.
 """
 from __future__ import annotations
 
+import ctypes
 import hashlib
 import json
 import os
 import re
+import shutil
 import signal
+import socket
+import struct
 import subprocess
 import sys
+import threading
+import time
 import urllib.request
 import zipfile
 
@@ -56,15 +62,21 @@ DEFAULTS: dict = {
     "skip_intro": True,
     "auto_backup": True,
     "background": "",
+    "proton_dir": "",          # Linux only: chosen Proton folder (PROTONPATH); "" = auto-detect
+    "discord_enabled": True,
+    "discord_client_id": "1579510903324410060",  # public ID of the CNF Launcher Discord app
+    "language": "en",          # UI language: "en" or "es"
     "active_profile": "default",
     "avatar": "",              # mirror of the active profile's picture choice (Settings field)
 }
 CHOICES = {
     "profile": ("s", "x"),
     "mouse_camera": ("direct", "stick"),
+    "language": ("en", "es"),
 }
 # Only these keys are the launcher's own; the rest live in the Larp folder's files.
-OWN_KEYS = ("larp_dir", "game_dir", "profile", "mouse_camera", "skip_intro", "background", "auto_backup")
+OWN_KEYS = ("larp_dir", "game_dir", "profile", "mouse_camera", "skip_intro", "background", "auto_backup", "proton_dir",
+            "discord_enabled", "discord_client_id", "language")
 
 
 # ---------------------------------------------------------------- settings
@@ -106,7 +118,7 @@ def normalise(data: object) -> dict:
     settings["profiles"] = [{"id": "default", "name": "Player 1", "avatar": ""}]
     if not isinstance(data, dict):
         return settings
-    for key in ("larp_dir", "game_dir", "background"):
+    for key in ("larp_dir", "game_dir", "background", "proton_dir", "discord_client_id"):
         value = data.get(key)
         if isinstance(value, str):
             settings[key] = value.strip()
@@ -130,9 +142,11 @@ def normalise(data: object) -> dict:
     else:
         pair = _pair_from_budget(data.get("stream_budget"), mb_in) or (True, _mb_or(mb_in), "default")
     settings["stream_auto"], settings["stream_mb"], settings["stream_budget"] = pair
-    for key in ("kb_enabled", "skip_intro", "auto_backup"):
+    for key in ("kb_enabled", "skip_intro", "auto_backup", "discord_enabled"):
         if isinstance(data.get(key), bool):
             settings[key] = data[key]
+    if not re.fullmatch(r"\d{5,24}", settings.get("discord_client_id", "")):
+        settings["discord_client_id"] = ""  # not a Discord snowflake: presence stays off
     profiles = []
     raw = data.get("profiles")
     if isinstance(raw, list):
@@ -288,12 +302,43 @@ def larp_version(larp_dir: str) -> str:
     return match.group(0) if match else ""
 
 
+def linux_data_base() -> str:
+    """Upstream Linux's data base (its LARP_LINUX_DATA): $LARP_HOME, else $XDG_DATA_HOME/larp.
+
+    A user who set LARP_HOME only inside ~/.config/larp/linux.env is not seen here (the env vars
+    above are what run.sh's own defaults fall back from too); snapshots then point at the default.
+    """
+    home = os.environ.get("LARP_HOME", "").strip()
+    if home:
+        return home
+    xdg = os.environ.get("XDG_DATA_HOME", "").strip() or os.path.join(os.path.expanduser("~"), ".local", "share")
+    return os.path.join(xdg, "larp")
+
+
+def linux_profile_base(settings: dict) -> str:
+    """The LARP_LINUX_DATA for the active profile on Linux: the shared base for the default
+    profile, a per-profile base (own data dir and Proton prefix) for any other."""
+    base = linux_data_base()
+    profile = settings.get("active_profile", "default")
+    if profile == "default":
+        return base
+    return os.path.join(base, "profiles", profile)
+
+
 def logs_dir(settings: dict) -> str:
+    if not WINDOWS:
+        return linux_profile_base(settings)
     return os.path.join(settings["larp_dir"], "logs")
 
 
 def data_dir(settings: dict) -> str:
-    """Where this profile's saves and game settings live (the game's LARP_DATA_DIR)."""
+    """Where this profile's saves and game settings live (the game's LARP_DATA_DIR).
+
+    Windows keeps them in the Larp folder. Linux upstream keeps them outside the install folder
+    (~/.local/share/larp/data by default, wine-converted by run.sh), so the resolver mirrors that.
+    """
+    if not WINDOWS:
+        return os.path.join(linux_profile_base(settings), "data")
     if settings.get("active_profile", "default") == "default":
         return os.path.join(settings["larp_dir"], "data")
     return os.path.join(settings["larp_dir"], "profiles", settings["active_profile"], "data")
@@ -501,8 +546,11 @@ def gpu_info(larp_dir: str) -> dict:
     """The NVIDIA card (name, VRAM, driver), what its profile should be, and what it is now."""
     info = {"detected": False, "name": "", "vram_mb": 0, "driver": "",
             "recommended_mb": 0, "profile_mb": None}
+    # A missing larp_dir must not hide a present card: subprocess with a bad cwd fails before
+    # nvidia-smi even runs. Fall back to "." (the fresh-install/GPU-card-on-a-new-Linux-box case).
+    cwd = larp_dir if larp_dir and os.path.isdir(larp_dir) else "."
     out = _run_capture(["nvidia-smi", "--query-gpu=name,memory.total,driver_version",
-                        "--format=csv,noheader,nounits"], cwd=larp_dir or ".", timeout=10)
+                        "--format=csv,noheader,nounits"], cwd=cwd, timeout=10)
     first = out.strip().splitlines()[0] if out.strip() else ""
     parts = [part.strip() for part in first.split(",")]
     if len(parts) >= 3 and parts[0]:
@@ -511,9 +559,12 @@ def gpu_info(larp_dir: str) -> dict:
         except ValueError:
             vram = 0
         if vram > 0:
+            # On Linux bin/larp.exe is a Windows binary for Proton, not something to exec directly
+            # just to ask its profile; the heap question is Windows/NVIDIA-driver business anyway.
+            profile = profile_mb_now(larp_dir) if WINDOWS else None
             info.update({"detected": True, "name": parts[0], "vram_mb": vram, "driver": parts[2],
                          "recommended_mb": recommended_profile_mb(vram),
-                         "profile_mb": profile_mb_now(larp_dir)})
+                         "profile_mb": profile})
     return info
 
 
@@ -528,36 +579,274 @@ def nv_profile_elevated_argv(larp_dir: str, mb: int) -> list[str]:
 
 
 def checks(settings: dict) -> list[dict]:
+    es = settings.get("language") == "es"
+
+    def t(en: str, es_text: str) -> str:
+        return es_text if es else en
+
     rows = []
     game = settings["game_dir"].strip()
     if game_exe_present(game):
-        rows.append({"id": "game", "state": "ok", "title": "Game folder", "detail": EXPECTED_EXE + " found"})
+        rows.append({"id": "game", "state": "ok", "title": t("Game folder", "Carpeta del juego"),
+                     "detail": EXPECTED_EXE + t(" found", " encontrado")})
     else:
-        rows.append({"id": "game", "state": "todo", "title": "Game folder", "go": "#settings", "action": "Choose",
-                     "detail": f"No {EXPECTED_EXE} in this folder" if game else "Not chosen yet"})
+        rows.append({"id": "game", "state": "todo", "title": t("Game folder", "Carpeta del juego"),
+                     "go": "#settings", "action": "Choose",
+                     "detail": (f"No {EXPECTED_EXE} en esta carpeta" if es else f"No {EXPECTED_EXE} in this folder")
+                             if game else t("Not chosen yet", "Aún sin elegir")})
     exe = larp_exe(settings["larp_dir"])
     if os.path.isfile(exe):
         version = larp_version(settings["larp_dir"])
         rows.append({"id": "larp", "state": "ok", "title": "CNF (larp)",
-                     "detail": "bin\\larp.exe found" + (f" · larp {version}" if version else "")})
+                     "detail": "bin\\larp.exe " + t("found", "encontrado") + (f" · larp {version}" if version else "")})
     else:
+        if WINDOWS:
+            detail = t("No bin\\larp.exe here: choose the folder with series-s.cmd in it",
+                       "No hay bin\\larp.exe aquí: elige la carpeta con series-s.cmd")
+        else:
+            detail = t("No bin/larp.exe here: choose the folder with linux/run.sh in it",
+                       "No hay bin/larp.exe aquí: elige la carpeta con linux/run.sh")
         rows.append({"id": "larp", "state": "todo", "title": "CNF (larp)", "go": "#settings", "action": "Choose",
-                     "detail": "No bin\\larp.exe here: choose the folder with series-s.cmd in it"})
+                     "detail": detail})
     data = data_dir(settings)
-    rows.append({"id": "data", "state": "ok", "title": "Saves and cache",
-                 "detail": data if os.path.isdir(data) else data + " (made at the first start)"})
+    rows.append({"id": "data", "state": "ok", "title": t("Saves and cache", "Partidas guardadas y caché"),
+                 "detail": data if os.path.isdir(data) else data + t(" (made at the first start)",
+                                                                      " (se crea en el primer inicio)")})
     return rows
+
+
+# ---------------------------------------------------------------- Linux runtime detection
+
+STEAM_ROOTS = (".local/share/Steam", ".steam/root", ".steam/steam",
+               ".var/app/com.valvesoftware.Steam/.local/share/Steam")
+SYSTEM_COMPAT_TOOLS = "/usr/share/steam/compatibilitytools.d"
+
+
+def _steam_roots() -> list[str]:
+    """Steam library roots, including secondary libraries from libraryfolders.vdf (as upstream)."""
+    home = os.path.expanduser("~")
+    roots = [os.path.join(home, rel) for rel in STEAM_ROOTS]
+    for root in list(roots):
+        vdf = os.path.join(root, "steamapps", "libraryfolders.vdf")
+        try:
+            with open(vdf, encoding="utf-8", errors="replace") as f:
+                text = f.read()
+        except OSError:
+            continue
+        for path in re.findall(r'"path"\s+"([^"]+)"', text):
+            candidate = path.replace("\\\\", "/")
+            if candidate not in roots:
+                roots.append(candidate)
+    return roots
+
+
+def _proton_in(folder: str) -> bool:
+    return bool(folder) and os.path.isfile(os.path.join(folder, "proton"))
+
+
+def find_proton(settings: dict | None = None) -> str:
+    """The Proton folder upstream's run.sh would use, or "" when there is none.
+
+    Precedence mirrors upstream larp_find_proton: $PROTONPATH, then this launcher's Proton
+    folder setting, then compatibilitytools.d under every Steam root (newest name first),
+    Steam's built-in Proton - Experimental, then the system-wide tools directory.
+    """
+    env_proton = os.environ.get("PROTONPATH", "").strip()
+    if env_proton:
+        return env_proton if _proton_in(env_proton) else ""
+    chosen = str((settings or {}).get("proton_dir", "")).strip()
+    if chosen and _proton_in(chosen):
+        return chosen
+    candidates: list[str] = []
+    experimental: list[str] = []
+    for root in _steam_roots():
+        tools = os.path.join(root, "compatibilitytools.d")
+        if os.path.isdir(tools):
+            candidates.extend(os.path.join(tools, name) for name in sorted(os.listdir(tools), reverse=True))
+        experimental.append(os.path.join(root, "steamapps", "common", "Proton - Experimental"))
+    if os.path.isdir(SYSTEM_COMPAT_TOOLS):
+        candidates.extend(os.path.join(SYSTEM_COMPAT_TOOLS, name)
+                          for name in sorted(os.listdir(SYSTEM_COMPAT_TOOLS), reverse=True))
+    for candidate in candidates + experimental:
+        if _proton_in(candidate):
+            return candidate
+    return ""
+
+
+def vulkan_vendors() -> list[str]:
+    """GPU vendors with a Vulkan ICD registered in the standard loader directories."""
+    dirs = ["/etc/vulkan/icd.d", "/usr/local/share/vulkan/icd.d", "/usr/share/vulkan/icd.d",
+            os.path.join(os.environ.get("XDG_DATA_HOME", "").strip() or os.path.join(os.path.expanduser("~"), ".local", "share"),
+                         "vulkan", "icd.d")]
+    flag = os.environ.get("VK_ICD_FILENAMES", "")
+    files: list[str] = []
+    for folder in dirs:
+        if os.path.isdir(folder):
+            files.extend(os.path.join(folder, name) for name in sorted(os.listdir(folder))
+                         if name.endswith(".json"))
+    files.extend(p for p in flag.split(":") if p.endswith(".json"))
+    vendors: set[str] = set()
+    for path in files:
+        try:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                lib = json.load(f).get("ICD", {}).get("library_path", "")
+        except Exception:
+            lib = path
+        low = (lib + " " + path).lower()
+        if "nvidia" in low or "nvk" in low or "/libnvidia" in low:
+            vendors.add("NVIDIA")
+        elif "radeon" in low or "amd" in low:
+            vendors.add("AMD")
+        elif "intel" in low:
+            vendors.add("Intel")
+        elif "lvp" in low or "lavapipe" in low or "gfxstream" in low or "virtio" in low:
+            pass  # software/emulated ICDs: a manifest says nothing about a real GPU driver
+        elif "nouveau" in low:
+            vendors.add("Nouveau")
+        elif "asahi" in low:
+            vendors.add("Asahi")
+        else:
+            vendors.add(os.path.basename(lib) or "unknown")
+    return sorted(vendors)
+
+
+def distro_family() -> str:
+    """The package-manager family for the install commands: arch, debian, fedora, or ""."""
+    if WINDOWS:
+        return ""
+    try:
+        with open("/etc/os-release", encoding="utf-8", errors="replace") as f:
+            fields = {}
+            for line in f:
+                if "=" in line:
+                    key, value = line.split("=", 1)
+                    fields[key.strip()] = value.strip().strip('"')
+    except OSError:
+        return ""
+    ids = set((fields.get("ID", "") + " " + fields.get("ID_LIKE", "")).lower().split())
+    if ids & {"arch", "archlinux", "manjaro", "endeavouros", "garuda", "cachyos"}:
+        return "arch"
+    if ids & {"debian", "ubuntu", "linuxmint", "pop", "elementary", "raspbian"}:
+        return "debian"
+    if ids & {"fedora", "rhel", "centos", "rocky", "alma"}:
+        return "fedora"
+    return ""
+
+
+def linux_run_script(larp_dir: str) -> str:
+    """The upstream Linux launcher inside the install folder, or "" when this is not a Linux build."""
+    script = os.path.join(larp_dir, "linux", "run.sh") if larp_dir else ""
+    return script if os.path.isfile(script) else ""
+
+
+def linux_prefix_ready(settings: dict) -> bool:
+    """Whether upstream setup.sh has already initialized this profile's Proton prefix."""
+    base = os.path.join(linux_profile_base(settings), "pfx")
+    return (os.path.isfile(os.path.join(base, "pfx", "system.reg"))
+            or os.path.isfile(os.path.join(base, "system.reg")))
+
+
+def linux_setup_info(settings: dict) -> dict:
+    """What the Linux setup card needs: install present, Proton/tools found, prefix state.
+
+    Cheap directory/PATH probes only (the page caches this for a minute); upstream's own
+    `setup.sh --check` remains the deep check and runs when the user clicks Run setup.
+    """
+    info = {"install": False, "proton": "", "umu_run": False, "winetricks": False,
+            "cabextract": False, "vulkan": [], "distro": "", "prefix_ready": False,
+            "ready": False, "setup_needed": False}
+    if WINDOWS:
+        return info
+    info["distro"] = distro_family()
+    run_script = linux_run_script(settings.get("larp_dir", ""))
+    if not run_script:
+        return info
+    info["install"] = True
+    info["proton"] = find_proton(settings)
+    for key, tool in (("umu_run", "umu-run"), ("winetricks", "winetricks"), ("cabextract", "cabextract")):
+        info[key] = shutil.which(tool) is not None
+    info["vulkan"] = vulkan_vendors()
+    info["prefix_ready"] = linux_prefix_ready(settings)
+    info["ready"] = bool(info["proton"] and info["umu_run"])
+    info["setup_needed"] = not info["prefix_ready"]
+    return info
 
 
 # ---------------------------------------------------------------- starting the game
 
+def _play_command_linux(settings: dict, larp_dir: str, game_dir: str) -> tuple[list[str], dict, str]:
+    """(argv, env, cwd) for the Linux build: upstream's linux/run.sh under Proton.
+
+    run.sh owns the Proton prefix, wine-path conversion and play.log; this launcher only
+    translates its own settings into run.sh's pass-through larp args and LARP_* env.
+    Raises ValueError with a plain sentence when something needed is missing.
+    """
+    run_script = linux_run_script(larp_dir)
+    if not run_script:
+        raise ValueError("The CNF folder does not hold linux/run.sh. In Settings, choose the folder "
+                         "with the Linux build in it (the one with linux/run.sh).")
+    if not game_exe_present(game_dir):
+        raise ValueError(f"Choose the game folder in Settings first: the folder with {EXPECTED_EXE} in it.")
+    info = linux_setup_info(settings)
+    if not info["proton"]:
+        raise ValueError("No Proton found. In the Linux setup card on the Play page: install Proton "
+                         "Experimental via Steam, or unpack GE-Proton and set its folder here in "
+                         "Settings (Proton folder).")
+    if not info["umu_run"]:
+        raise ValueError("umu-run is missing, so the game cannot start under Proton. Install it "
+                         "(see the Linux setup card on the Play page), then try again.")
+    argv = ["bash", run_script]
+    # First launch (per profile) needs upstream's one-time prefix/DLL setup. run.sh's --setup
+    # runs setup.sh, which is idempotent, but only ask for it while the prefix is uninitialized
+    # so later launches don't depend on winetricks still being installed.
+    if info["setup_needed"] and info["winetricks"]:
+        argv.append("--setup")
+    argv.append(os.path.join(game_dir, EXPECTED_EXE))
+    pass_args: list[str] = []
+    if settings["profile"] == "s":
+        pass_args += ["--console", "series-s"]
+    if settings["stream_budget"] != "default":
+        pass_args += ["--stream-budget", settings["stream_budget"]]
+    if settings["skip_intro"]:
+        pass_args += ["-skipToIIS"]
+    if pass_args:
+        argv += ["--"] + pass_args
+    env = {key: value for key, value in os.environ.items() if not key.upper().startswith("LARP_")}
+    env.update({
+        "LARP_FRAME_RATE": settings["frame_rate"],
+        "LARP_DS_TRIGGERS": "1",
+        "LARP_TRAINER": "1",
+    })
+    # No LARP_DATA_DIR/LARP_CACHE_DIR here: run.sh defaults them to its XDG dirs and converts
+    # to wine paths itself. A raw Linux path in those vars would reach larp.exe unconverted.
+    # Non-default profiles instead get their own LARP_LINUX_DATA base (own data + prefix),
+    # which run.sh then derives data/cache/prefix from.
+    if settings.get("active_profile", "default") != "default":
+        env["LARP_LINUX_DATA"] = linux_profile_base(settings)
+    chosen_proton = str(settings.get("proton_dir", "")).strip()
+    if chosen_proton and _proton_in(chosen_proton) and "PROTONPATH" not in env:
+        env["PROTONPATH"] = chosen_proton
+    if settings["kb_enabled"]:
+        env["LARP_MOUSE_CAMERA"] = settings["mouse_camera"]
+        env["LARP_PROMPTS"] = "auto"
+    else:
+        # controller_connected() is XInput-only (Windows); on Linux larp's own auto applies.
+        env["LARP_PROMPTS"] = "auto"
+    os.makedirs(data_dir(settings), exist_ok=True)
+    os.makedirs(logs_dir(settings), exist_ok=True)
+    return argv, env, larp_dir
+
+
 def play_command(settings: dict) -> tuple[list[str], dict, str]:
-    """(argv, env, cwd) for starting the game, mirroring bin\\launch.ps1.
+    """(argv, env, cwd) for starting the game, mirroring bin\\launch.ps1 (Windows)
+    or upstream's linux/run.sh (Linux).
 
     Raises ValueError with a plain sentence when something needed is missing.
     """
     larp_dir = settings["larp_dir"].strip()
     game_dir = settings["game_dir"].strip()
+    if not WINDOWS:
+        return _play_command_linux(settings, larp_dir, game_dir)
     exe = larp_exe(larp_dir)
     if not os.path.isfile(exe):
         raise ValueError("The CNF folder does not hold bin\\larp.exe. In Settings, choose the folder with series-s.cmd in it.")
@@ -731,7 +1020,7 @@ def find_larp_folders(larp_dir: str, **kwargs) -> list[str]:
 
 # ---------------------------------------------------------------- upstream updates
 
-LATEST_URL = "https://api.github.com/repos/gamingwithhomie/larp/releases/latest"
+LATEST_URL = "https://api.github.com/repos/larpcity/larp/releases/latest"
 
 
 def _version_tuple(text: str) -> tuple[int, int, int] | None:
@@ -753,6 +1042,7 @@ def _clean_md(text: str) -> str:
     """Markdown reduced to displayable plain text: links keep their text, emphasis/backticks go."""
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
     text = re.sub(r"^>\s*", "", text.strip())
+    text = re.sub(r"^#+\s*", "", text)
     return text.replace("**", "").replace("`", "").strip()[:300]
 
 
@@ -769,7 +1059,8 @@ def parse_notes(body: str) -> dict:
         if not line:
             continue
         low = line.lower()
-        if not cache_impact and "cache" in low and ("full" in low or "none" in low or "recompile" in low):
+        if not cache_impact and (("cache" in low and ("full" in low or "none" in low or "recompile" in low))
+                                  or ("rebuild" in low and ("pipeline" in low or "shader" in low))):
             cache_impact = _clean_md(line)
         heading = re.match(r"#{2,4}\s+(.*)", line)
         if heading:
@@ -784,11 +1075,20 @@ def parse_notes(body: str) -> dict:
             if item and len(current["items"]) < 8:
                 current["items"].append(item[:240])
     sections = [s for s in sections if s["items"]][:6]
-    return {"cache_impact": cache_impact, "sections": sections}
+    upper = cache_impact.upper()
+    if "FULL" in upper:
+        level = 3
+    elif "PARTIAL" in upper or "REBUILD" in upper:
+        level = 2
+    elif "NONE" in upper:
+        level = 1
+    else:
+        level = 0
+    return {"cache_impact": cache_impact, "impact_level": level, "sections": sections}
 
 
-def _latest_release_data() -> dict:
-    request = urllib.request.Request(LATEST_URL, headers={
+def _fetch_github(url: str):
+    request = urllib.request.Request(url, headers={
         "User-Agent": "CNFLauncher", "Accept": "application/vnd.github+json"})
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
@@ -797,18 +1097,59 @@ def _latest_release_data() -> dict:
         raise ValueError(f"GitHub could not be reached ({err})") from err
 
 
+def _latest_release_data() -> dict:
+    return _fetch_github(LATEST_URL)
+
+
+def _pick_platform_asset(release: dict, suffix: str) -> dict | None:
+    """This platform's UPDATE/FULL asset in one release, or None.
+
+    Windows keeps the long-standing rule (windows asset, never the amd build). Linux picks
+    the linux asset, preferring the generic build over an amd-specific one when both exist.
+    """
+    token = "windows" if WINDOWS else "linux"
+
+    def _ok(name: str) -> bool:
+        low = name.lower()
+        if not low.endswith(f"-{suffix}.zip") or token not in low:
+            return False
+        if WINDOWS:
+            return "amd" not in low
+        return "windows" not in low
+
+    assets = [a for a in release.get("assets", []) if _ok(a.get("name", ""))]
+    assets.sort(key=lambda a: "amd" in a.get("name", "").lower())
+    return assets[0] if assets else None
+
+
+def _platform_release(suffix: str) -> tuple[dict, dict]:
+    """(release, asset) for this platform's `suffix` zip (\"update\" or \"full\").
+
+    Windows tracks releases/latest as before. Linux builds are prereleases, which that
+    endpoint never returns, so scan the recent list for the first Linux asset instead.
+    """
+    label = "Windows" if WINDOWS else "Linux"
+    if WINDOWS:
+        data = _latest_release_data()
+        asset = _pick_platform_asset(data, suffix)
+        if not asset:
+            raise ValueError(f"the latest release has no {label} {suffix.upper()} zip")
+        return data, asset
+    releases = _fetch_github(LATEST_URL.replace("/releases/latest", "/releases?per_page=20"))
+    if isinstance(releases, list):
+        for release in releases:
+            asset = _pick_platform_asset(release, suffix)
+            if asset:
+                return release, asset
+    raise ValueError(f"no recent release has a {label} {suffix.upper()} zip")
+
+
 def check_latest() -> dict:
-    """The newest stable upstream release and its Windows UPDATE zip.
+    """The newest upstream release for this platform and its UPDATE zip.
 
     Returns {"tag", "asset_name", "url", "size", "sha256", "body"}; raises ValueError with a plain sentence.
     """
-    data = _latest_release_data()
-    def _is_windows_update(name: str) -> bool:
-        low = name.lower()
-        return low.endswith("-update.zip") and "windows" in low and "amd" not in low
-    asset = next((a for a in data.get("assets", []) if _is_windows_update(a["name"])), None)
-    if not asset:
-        raise ValueError("the latest release has no Windows UPDATE zip")
+    data, asset = _platform_release("update")
     digest = asset.get("digest") or ""
     return {"tag": data.get("tag_name", ""), "asset_name": asset["name"],
             "url": asset["browser_download_url"], "size": asset.get("size", 0),
@@ -818,15 +1159,7 @@ def check_latest() -> dict:
 
 def check_latest_full() -> dict:
     """Like check_latest but the FULL zip (a first install: the whole Larp folder, nothing to build)."""
-    data = _latest_release_data()
-
-    def _is_windows_full(name: str) -> bool:
-        low = name.lower()
-        return low.endswith("-full.zip") and "windows" in low and "amd" not in low
-
-    asset = next((a for a in data.get("assets", []) if _is_windows_full(a["name"])), None)
-    if not asset:
-        raise ValueError("the latest release has no Windows FULL zip")
+    data, asset = _platform_release("full")
     digest = asset.get("digest") or ""
     return {"tag": data.get("tag_name", ""), "asset_name": asset["name"],
             "url": asset["browser_download_url"], "size": asset.get("size", 0),
@@ -912,6 +1245,11 @@ def install_update(zip_path: str, larp_dir: str, say) -> None:
                 os.makedirs(os.path.dirname(target), exist_ok=True)
                 with zf.open(name) as src, open(target, "wb") as out:
                     shutil.copyfileobj(src, out)
+                # zipfile drops permissions on write; restore them so linux/*.sh stay executable.
+                if not WINDOWS:
+                    mode = (zf.getinfo(name).external_attr >> 16) & 0o777
+                    if mode:
+                        os.chmod(target, mode)
     note = os.path.join(larp_dir, "INSTALL-UPDATE.txt")
     if os.path.isfile(note):
         os.remove(note)
@@ -922,6 +1260,352 @@ def install_update(zip_path: str, larp_dir: str, say) -> None:
     except OSError:
         pass
     say(f"Installed. {first}" if first else "Installed.")
+
+
+# ---------------------------------------------------------------- Discord Rich Presence
+#
+# Discord's local IPC protocol (named pipe on Windows, Unix socket elsewhere):
+# frames are <opcode u32 LE, length u32 LE, JSON payload>. The client handshakes
+# with its developer-app client_id (opcode 0), then sends SET_ACTIVITY commands
+# (opcode 1) and answers the server's PINGs (opcode 3) with PONGs (opcode 4).
+# No SDK, no network: everything stays on this machine and Discord shows it
+# only while the desktop client runs. Text-only presence on purpose — asset
+# keys must exist in the developer app, and an unknown key buys nothing.
+
+def _rpc_text(text: str, limit: int = 128) -> str:
+    """One presence string, cut to Discord's 128-byte limit on a character boundary."""
+    return (text or "").encode("utf-8", "ignore")[:limit].decode("utf-8", "ignore").strip()
+
+
+def discord_activity(settings: dict, playing: bool = False, started_at: float | None = None) -> dict:
+    """The presence payload for the current launcher state (text only, no asset keys)."""
+    es = settings.get("language") == "es"
+    profiles = settings.get("profiles") or []
+    active = next((p for p in profiles if p.get("id") == settings.get("active_profile", "default")),
+                  profiles[0] if profiles else {})
+    name = str(active.get("name", "")).strip()
+    console = "Series X" if settings.get("profile") == "x" else "Series S"
+    if playing:
+        parts = [console, f"{settings.get('frame_rate', '60')} fps", name]
+        activity = {"details": _rpc_text("Jugando GTA VI" if es else "Playing GTA VI"),
+                    "state": _rpc_text(" · ".join(p for p in parts if p))}
+        if started_at:
+            activity["timestamps"] = {"start": int(started_at)}
+        return activity
+    parts = [name, console]
+    return {"details": _rpc_text("En CNF Launcher" if es else "In CNF Launcher"),
+            "state": _rpc_text(" · ".join(p for p in parts if p))}
+
+
+class _IpcReader:
+    """Buffered frame reader over a transport (socket or named pipe).
+
+    poll_recv() returning None means "nothing yet" and raises socket.timeout
+    here; the buffer keeps any partial frame, so a timeout never loses bytes.
+    """
+
+    def __init__(self, transport):
+        self.transport = transport
+        self.buffer = bytearray()
+
+    def _fill(self, need: int) -> None:
+        while len(self.buffer) < need:
+            chunk = self.transport.poll_recv(65536)
+            if chunk is None:
+                raise socket.timeout("Discord IPC: no data yet")
+            self.buffer.extend(chunk)
+
+    def read_frame(self) -> tuple[int, dict]:
+        self._fill(8)
+        opcode, length = struct.unpack_from("<II", self.buffer, 0)
+        if length > 1_000_000:
+            raise ConnectionError("Discord IPC frame too large")
+        self._fill(8 + length)
+        payload = bytes(self.buffer[8:8 + length])
+        del self.buffer[:8 + length]
+        return opcode, (json.loads(payload.decode("utf-8")) if payload else {})
+
+
+class _SocketTransport:
+    """A Unix-socket transport (the POSIX Discord IPC endpoint)."""
+
+    def __init__(self, sock: socket.socket):
+        self.sock = sock
+
+    def sendall(self, data: bytes) -> None:
+        self.sock.sendall(data)
+
+    def poll_recv(self, limit: int) -> bytes | None:
+        try:
+            chunk = self.sock.recv(limit)
+        except (socket.timeout, BlockingIOError):
+            return None
+        if not chunk:
+            raise ConnectionError("Discord IPC closed")
+        return chunk
+
+    def close(self) -> None:
+        try:
+            self.sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        try:
+            self.sock.close()
+        except OSError:
+            pass
+
+
+def _kernel32():
+    # use_errno=True so ctypes.get_last_error() reports the Win32 failure after a call
+    k32 = ctypes.WinDLL("kernel32", use_errno=True)
+    k32.CreateFileW.restype = ctypes.c_void_p
+    k32.CreateFileW.argtypes = [ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32,
+                                ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p]
+    k32.WriteFile.restype = ctypes.c_int
+    k32.WriteFile.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32,
+                              ctypes.POINTER(ctypes.c_uint32), ctypes.c_void_p]
+    k32.ReadFile.restype = ctypes.c_int
+    k32.ReadFile.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32,
+                             ctypes.POINTER(ctypes.c_uint32), ctypes.c_void_p]
+    k32.PeekNamedPipe.restype = ctypes.c_int
+    k32.PeekNamedPipe.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32,
+                                  ctypes.POINTER(ctypes.c_uint32), ctypes.POINTER(ctypes.c_uint32),
+                                  ctypes.POINTER(ctypes.c_uint32)]
+    k32.CloseHandle.restype = ctypes.c_int
+    k32.CloseHandle.argtypes = [ctypes.c_void_p]
+    return k32
+
+
+class _PipeTransport:
+    """A Windows named-pipe transport (Discord IPC is a pipe, not a Winsock socket,
+    so this goes through kernel32 file I/O with PeekNamedPipe polling)."""
+
+    _INVALID = ctypes.c_void_p(-1).value
+    _BROKEN_PIPE = 109
+
+    def __init__(self, handle: int):
+        self.handle = handle
+        self.k32 = _kernel32()
+
+    def sendall(self, data: bytes) -> None:
+        view = memoryview(data)
+        while view:
+            chunk = bytes(view)
+            written = ctypes.c_uint32(0)
+            if not self.k32.WriteFile(self.handle, chunk, len(chunk), ctypes.byref(written), None):
+                raise OSError(ctypes.get_last_error(), "Discord IPC WriteFile failed")
+            view = view[written.value:]
+
+    def poll_recv(self, limit: int) -> bytes | None:
+        available = ctypes.c_uint32(0)
+        if not self.k32.PeekNamedPipe(self.handle, None, 0, None, ctypes.byref(available), None):
+            raise ConnectionError("Discord IPC pipe closed")
+        if not available.value:
+            time.sleep(0.05)
+            return None
+        want = min(limit, available.value)
+        buffer = ctypes.create_string_buffer(want)
+        read = ctypes.c_uint32(0)
+        if not self.k32.ReadFile(self.handle, buffer, want, ctypes.byref(read), None):
+            raise ConnectionError("Discord IPC pipe closed")
+        if not read.value:
+            time.sleep(0.05)
+            return None
+        return buffer.raw[:read.value]
+
+    def close(self) -> None:
+        try:
+            self.k32.CloseHandle(self.handle)
+        except Exception:
+            pass
+
+
+def _open_pipe(path: str) -> _PipeTransport:
+    k32 = _kernel32()
+    handle = k32.CreateFileW(path, 0x80000000 | 0x40000000, 0, None, 3, 0, None)
+    if not handle or handle == _PipeTransport._INVALID:
+        raise OSError(ctypes.get_last_error(), f"cannot open Discord IPC pipe {path}")
+    return _PipeTransport(handle)
+
+
+class DiscordPresence:
+    """One reconnecting IPC connection to the desktop Discord client.
+
+    Configure with the app's client_id + enabled flag, push the desired
+    activity with update(); the worker thread connects, handshakes, sends
+    changes only, answers pings, and retries quietly while Discord is
+    closed. An empty/invalid client_id or disabled means: no socket at all.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._client_id = ""
+        self._enabled = False
+        self._desired: dict | None = None
+        self._desired_sig: str | None = None
+        self._nonce = 0
+        self._thread: threading.Thread | None = None
+        self._sock: socket.socket | None = None
+
+    # -- configuration from the launcher
+    def configure(self, client_id: str, enabled: bool) -> None:
+        cid = str(client_id or "").strip()
+        if not re.fullmatch(r"\d{5,24}", cid):
+            cid = ""
+        with self._lock:
+            changed = (cid, bool(enabled)) != (self._client_id, self._enabled)
+            self._client_id = cid
+            self._enabled = bool(enabled) and bool(cid)
+            sock = self._sock if changed else None
+        if sock is not None:
+            self._close_sock(sock)  # worker notices and re-reads the configuration
+
+    def update(self, activity: dict | None) -> None:
+        sig = json.dumps(activity, sort_keys=True) if activity else None
+        with self._lock:
+            self._desired = json.loads(sig) if sig else None
+            self._desired_sig = sig
+
+    def start(self) -> None:
+        if self._thread is not None and self._thread.is_alive():
+            return
+        self._thread = threading.Thread(target=self._run, name="discord-presence", daemon=True)
+        self._thread.start()
+
+    def close(self) -> None:
+        self._stop.set()
+        with self._lock:
+            sock = self._sock
+        if sock is not None:
+            self._close_sock(sock)
+
+    # -- transport
+    @staticmethod
+    def _close_sock(transport) -> None:
+        try:
+            transport.close()
+        except Exception:
+            pass
+
+    @staticmethod
+    def _send_frame(sock: socket.socket, opcode: int, payload: dict) -> None:
+        data = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        sock.sendall(struct.pack("<II", opcode, len(data)) + data)
+
+    @staticmethod
+    def _candidates() -> list[tuple[str, str]]:
+        """(kind, address) IPC endpoints in try order.
+
+        CNF_DISCORD_IPC overrides with one explicit endpoint (an alternate
+        Discord client's pipe/socket, or a test server); otherwise the
+        standard ipc-0..9 scan.
+        """
+        override = os.environ.get("CNF_DISCORD_IPC", "").strip()
+        if WINDOWS:
+            if override:
+                return [("pipe", override)]
+            return [("pipe", rf"\\.\pipe\discord-ipc-{i}") for i in range(10)]
+        if override:
+            return [("unix", override)]
+        base = os.environ.get("XDG_RUNTIME_DIR", "").strip() or "/tmp"
+        return [("unix", os.path.join(base, f"discord-ipc-{i}")) for i in range(10)]
+
+    @staticmethod
+    def _open(kind: str, address: str):
+        if kind == "pipe":
+            return _open_pipe(address)
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.settimeout(2)
+        try:
+            sock.connect(address)
+        except OSError:
+            sock.close()
+            raise
+        sock.settimeout(0.5)
+        return _SocketTransport(sock)
+
+    def _handshake(self, transport, client_id: str) -> _IpcReader:
+        self._send_frame(transport, 0, {"v": 1, "client_id": client_id})
+        reader = _IpcReader(transport)
+        # Real Discord answers slowly (seconds, not ms) and sends READY as an
+        # opcode-1 DISPATCH frame ({cmd: DISPATCH, evt: READY, data: {...}}),
+        # not opcode 0 — accept the READY event on either opcode.
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            try:
+                opcode, payload = reader.read_frame()
+            except socket.timeout:
+                continue
+            if opcode == 3:  # PING before READY: still answer it
+                self._send_frame(transport, 4, payload)
+                continue
+            if opcode == 2:
+                raise ConnectionError("Discord closed during handshake")
+            if opcode == 0 or (isinstance(payload, dict) and payload.get("evt") == "READY"):
+                return reader
+        raise TimeoutError("Discord did not answer the handshake")
+
+    def _connect(self, client_id: str):
+        last_err: OSError | None = None
+        for kind, address in self._candidates():
+            if self._stop.is_set():
+                break
+            transport = None
+            try:
+                transport = self._open(kind, address)
+                reader = self._handshake(transport, client_id)
+                return transport, reader
+            except OSError as err:
+                last_err = err
+                if transport is not None:
+                    self._close_sock(transport)
+        raise last_err or OSError("no Discord IPC endpoint")
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            with self._lock:
+                client_id, enabled = self._client_id, self._enabled
+            if not enabled or not client_id:
+                self._stop.wait(0.5)
+                continue
+            sock: socket.socket | None = None
+            try:
+                sock, reader = self._connect(client_id)
+                with self._lock:
+                    self._sock = sock
+                sent_sig: str | None = None
+                first_send = True
+                while not self._stop.is_set():
+                    with self._lock:
+                        if not self._enabled or self._client_id != client_id:
+                            break  # reconfigured underneath us: drop and reconnect fresh
+                        desired, desired_sig = self._desired, self._desired_sig
+                    if first_send or desired_sig != sent_sig:
+                        self._nonce += 1
+                        self._send_frame(sock, 1, {
+                            "cmd": "SET_ACTIVITY",
+                            "args": {"pid": os.getpid(), "activity": desired},
+                            "nonce": str(self._nonce)})
+                        sent_sig = desired_sig
+                        first_send = False
+                    try:
+                        opcode, payload = reader.read_frame()
+                    except socket.timeout:
+                        continue
+                    if opcode == 3:  # PING -> PONG with the same payload
+                        self._send_frame(sock, 4, payload)
+                    elif opcode == 2:  # server CLOSE
+                        break
+            except (OSError, ValueError):
+                pass  # Discord closed/restarting: back off below and retry quietly
+            finally:
+                with self._lock:
+                    if self._sock is sock:
+                        self._sock = None
+                if sock is not None:
+                    self._close_sock(sock)
+            self._stop.wait(2)
 
 
 # ---------------------------------------------------------------- processes
@@ -943,10 +1627,25 @@ def stop_tree(process: subprocess.Popen) -> None:
     if WINDOWS:
         subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True, check=False)
     else:
+        # SIGTERM the whole session first (run.sh, umu-run, Proton/wine children share it);
+        # escalate to SIGKILL for anything still alive after a grace period.
         try:
-            os.killpg(os.getpgid(process.pid), signal.SIGTERM)
+            pgid = os.getpgid(process.pid)
         except OSError:
             process.terminate()
+            return
+        try:
+            os.killpg(pgid, signal.SIGTERM)
+        except OSError:
+            pass
+        deadline = time.monotonic() + 5
+        while process.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.2)
+        if process.poll() is None:
+            try:
+                os.killpg(pgid, signal.SIGKILL)
+            except OSError:
+                pass
 
 
 def open_folder(path: str) -> None:

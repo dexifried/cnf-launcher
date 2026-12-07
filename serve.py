@@ -149,15 +149,36 @@ class Launcher:
         self._update_checked_at = 0.0
         self._gpu_cache: dict = {}
         self._gpu_at = 0.0
+        self._linux_cache: dict = {}
+        self._linux_at = 0.0
+        self.presence = core.DiscordPresence()
+        self._play_started_at = 0.0
         self._candidates: list[str] = []
         self._searched = False
         self._lcandidates: list[str] = []
         self._lsearched = False
+        self.refresh_presence()
 
     # ---- what the page shows
 
     def settings(self) -> dict:
         return core.load_settings(self.settings_path)
+
+    def refresh_presence(self) -> None:
+        """Pushes the current Discord activity (idle vs playing) from live settings/state.
+
+        Called on startup, game start/exit, and after settings/profile changes; the
+        presence worker de-dupes unchanged payloads and reconnects on its own when
+        Discord (re)starts. Preview mode (--no-run) never talks to Discord.
+        """
+        if not self.can_run:
+            return
+        settings = self.settings()
+        self.presence.configure(settings.get("discord_client_id", ""), settings.get("discord_enabled", True))
+        playing = bool(self._play_started_at and self.running())
+        self.presence.update(core.discord_activity(
+            settings, playing=playing, started_at=self._play_started_at if playing else None))
+        self.presence.start()
 
     def background(self, settings: dict) -> str:
         return background_picture(settings)
@@ -214,6 +235,7 @@ class Launcher:
             "hero": self.hero(settings), "background": self.background(settings),
             "input": {"controller": core.controller_connected()},
             "gpu": self._gpu_state(),
+            "linux": self._linux_state(),
             "has_snapshot": core.load_snapshot() is not None,
             "snapshots": core.list_snapshots(settings),
             "current_save": core.current_save_info(settings),
@@ -294,7 +316,10 @@ class Launcher:
             self.process = process
             self.kind = kind
             self.job_state = "Starting"
+            self._play_started_at = time.time() if kind == "play" else 0.0
         log_path = os.path.join(core.logs_dir(self.settings()), "play.log") if kind == "play" else None
+        if kind == "play":
+            self.refresh_presence()
         self.say("> " + shown)
         self._send("state", None)
         threading.Thread(target=self._follow, args=(process, kind, log_path), daemon=True).start()
@@ -329,6 +354,9 @@ class Launcher:
                 return
             self.kind = ""
             self.job_state = "Ready" if code == 0 else f"Exited with code {code}"
+        if kind == "play":
+            self._play_started_at = 0.0
+            self.refresh_presence()
         self._send("state", None)
 
     def play(self) -> str:
@@ -396,6 +424,74 @@ class Launcher:
         gpu = dict(self.gpu())
         gpu["setting"] = self._bg_busy("nv")
         return gpu
+
+    # ---- Linux runtime (Proton) detection and one-time setup
+
+    def linux(self, force: bool = False) -> dict:
+        """The cached Linux probe (re-asked at most once a minute; it walks a few folders)."""
+        if force or not self._linux_cache or time.monotonic() - self._linux_at > 60:
+            with self.lock:
+                self._linux_cache = core.linux_setup_info(self.settings())
+                self._linux_at = time.monotonic()
+        return self._linux_cache
+
+    def _linux_state(self) -> dict:
+        lx = dict(self.linux())
+        lx["setting_up"] = self._bg_busy("linuxsetup")
+        return lx
+
+    def linux_setup(self) -> str:
+        """Runs upstream's one-time setup.sh (Proton prefix + d3dcompiler) as a streamed log job.
+
+        User-space only (downloads into the profile's data base), never sudo: system packages
+        stay the user's own install command, shown on the Linux card.
+        """
+        if core.WINDOWS:
+            return "Linux setup is only for Linux installs."
+        settings = self.settings()
+        run_script = core.linux_run_script(settings["larp_dir"])
+        if not run_script:
+            return "This CNF folder has no linux/run.sh — choose the Linux build folder in Settings first."
+        if self.running():
+            return "The game is running. Stop it before running Linux setup."
+        setup_script = os.path.join(os.path.dirname(run_script), "setup.sh")
+        if not os.path.isfile(setup_script):
+            return "This install has no linux/setup.sh to run."
+        if self._bg_busy("linuxsetup"):
+            return "Linux setup is already running (see the log)."
+        if not self.can_run:
+            return "Preview: Linux setup would run here (nothing was started)."
+        env = {key: value for key, value in os.environ.items() if not key.upper().startswith("LARP_")}
+        env["LARP_NO_NIX_AUTO"] = "1"  # the launcher should not re-exec into a nix shell mid-job
+        if settings.get("active_profile", "default") != "default":
+            env["LARP_LINUX_DATA"] = core.linux_profile_base(settings)
+        chosen = str(settings.get("proton_dir", "")).strip()
+        if chosen and core._proton_in(chosen) and "PROTONPATH" not in env:
+            env["PROTONPATH"] = chosen
+        self.say("Running upstream Linux setup (one-time Proton prefix + DLLs); output goes to this log...")
+        started = self._bg_start("linuxsetup",
+                                 lambda: self._linux_setup_run(setup_script, settings["larp_dir"], env))
+        return "" if started else "Linux setup is already running (see the log)."
+
+    def _linux_setup_run(self, setup_script: str, cwd: str, env: dict) -> None:
+        try:
+            process = core.spawn(["bash", setup_script], cwd, env)
+        except OSError as err:
+            self.say(f"Linux setup could not start: {err}")
+            return
+        for raw in process.stdout:
+            line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+            if line:
+                self.say(line)
+        code = process.wait()
+        with self.lock:  # force a fresh probe on the next state (prefix may now exist)
+            self._linux_cache = {}
+            self._linux_at = 0.0
+        if code == 0:
+            self.say("Linux setup finished.")
+        else:
+            self.say(f"Linux setup failed with code {code}. The lines above say what is missing; "
+                     "the Linux card on the Play page lists each piece.")
 
     def set_nv_profile(self) -> str:
         """Runs the profile command once, elevated (Windows asks first). Already-set needs no elevation."""
@@ -815,10 +911,12 @@ class Launcher:
     def browse(self, key: object) -> tuple[str, str]:
         """A folder picker for one of the folder settings, or a file picker for the background picture.
         Returns (message, chosen path)."""
-        if key not in ("game_dir", "larp_dir", "background", "avatar"):
+        if key not in ("game_dir", "larp_dir", "background", "avatar", "proton_dir"):
             return "That is not a folder setting.", ""
         if not self.can_run:
-            return "Preview: the picker opens when the launcher is started from Launch-CNF.bat.", ""
+            if core.WINDOWS:
+                return "Preview: the picker opens when the launcher is started from Launch-CNF.bat.", ""
+            return "Preview: the picker opens when the launcher is running normally (not --no-run).", ""
         if key in ("background", "avatar"):
             ask = ("f.askopenfilename(parent=r, initialdir=sys.argv[1] or None, "
                    "filetypes=[('Pictures', '*.png *.jpg *.jpeg *.webp')])")
@@ -1099,6 +1197,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             message = launcher.use_larp(body.get("path"))
         elif path == "/api/get-cnf":
             message = launcher.get_cnf()
+        elif path == "/api/linux-setup":
+            message = launcher.linux_setup()
         elif path == "/api/avatar-upload":
             message = launcher.upload_avatar(body.get("data"))
         elif path == "/api/backup-saves":
@@ -1110,12 +1210,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
         else:
             self._refuse(404, "Nothing here.")
             return
+        launcher.refresh_presence()
         self._json(200, {"message": message, "state": launcher.state()})
 
 
 class Server(http.server.ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = False
+
+
+def _window_size() -> tuple[int, int]:
+    """App-window size for this display: most of the screen on ultrawide, never tiny, never absurd."""
+    try:
+        import ctypes
+        user32 = ctypes.windll.user32
+        sw = user32.GetSystemMetrics(0)
+        sh = user32.GetSystemMetrics(1)
+        if sw <= 0 or sh <= 0:
+            raise ValueError
+        return (max(1024, min(1760, sw * 3 // 4)), max(700, min(1080, sh * 7 // 8)))
+    except Exception:
+        return (1280, 840)
 
 
 def open_window(url: str) -> None:
@@ -1130,7 +1245,7 @@ def open_window(url: str) -> None:
     for exe in found:
         if exe and os.path.isfile(exe):
             try:
-                subprocess.Popen([exe, f"--app={url}", "--window-size=1280,840"], stdin=subprocess.DEVNULL,
+                subprocess.Popen([exe, f"--app={url}", f"--window-size={_window_size()[0]},{_window_size()[1]}"], stdin=subprocess.DEVNULL,
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 return
             except OSError:

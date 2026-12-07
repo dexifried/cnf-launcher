@@ -151,9 +151,10 @@ main[data-tone="dark"] .top nav a:hover, main[data-tone="dark"] .top nav a[aria-
 #updatecard { border-color: rgba(255, 193, 90, .5); }
 #updatecard p { margin: 8px 0 0; color: #dcdce0; }
 #updatecard .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-#gpucard p { margin: 8px 0 0; color: #dcdce0; }
+#gpucard p, #linuxcard p { margin: 8px 0 0; color: #dcdce0; }
+#linuxcard code { display: block; padding: 8px; background: #101012; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; word-break: break-all; }
 #gpucard .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.optblock { grid-column: 1 / -1; }
+.optblock { grid-column: 1; background: rgba(11, 11, 13, .78); border: 1px solid rgba(255, 255, 255, .09); border-radius: 10px; padding: 16px 20px 18px; }
 .profile-new { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .profile-new input { flex: 1 1 220px; min-width: 0; background: var(--panel); border: 1px solid #3a3a40; border-radius: 5px; padding: 8px 10px; }
 #profile-confirm { margin-top: 12px; }
@@ -170,7 +171,11 @@ main[data-tone="dark"] .top nav a:hover, main[data-tone="dark"] .top nav a[aria-
 .preset img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .preset:hover { border-color: #4a4a52; }
 .preset[aria-pressed="true"] { border-color: var(--accent); }
-.preset-add { border-style: dashed; display: grid; place-items: center; color: var(--muted); font-size: 22px; font-weight: 600; }
+.preset-add { border-style: dashed; display: grid; place-items: center; color: var(--muted); }
+.preset-add span { position: relative; width: 16px; height: 16px; }
+.preset-add span::before, .preset-add span::after { content: ""; position: absolute; background: currentColor; border-radius: 1px; }
+.preset-add span::before { left: 0; right: 0; top: 50%; height: 2px; transform: translateY(-50%); }
+.preset-add span::after { top: 0; bottom: 0; left: 50%; width: 2px; transform: translateX(-50%); }
 .pavatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; display: block; flex: none; }
 .profile-menu { position: fixed; top: 64px; right: 20px; width: 300px; z-index: 45; background: var(--panel); border: 1px solid #34343a; border-radius: 10px; box-shadow: 0 18px 40px rgba(0, 0, 0, .55); padding: 14px; opacity: 0; transform: translateY(-6px); visibility: hidden; transition: opacity .18s ease, transform .18s ease, visibility .18s; }
 .profile-menu.open { opacity: 1; transform: none; visibility: visible; }
@@ -207,7 +212,7 @@ main[data-tone="dark"] .top nav a:hover, main[data-tone="dark"] .top nav a[aria-
 .logsheet pre { margin: 0; padding: 12px 20px 16px; flex: 1; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12.5px/1.55 var(--font-mono); color: #c9c9d0; }
 
 /* ---- the other pages ---- */
-.page { padding: 6px var(--pad) 70px; display: grid; gap: 26px; align-content: start; max-width: 1240px; }
+.page { padding: 6px var(--pad) 70px; display: grid; gap: 26px; align-content: start; max-width: 1400px; margin-inline: auto; }
 .page-head h1 { margin: 0; font: 800 34px/1.05 var(--font); letter-spacing: .09em; text-transform: uppercase; }
 .page-head p { color: var(--muted); margin: 10px 0 0; max-width: 72ch; }
 .page-head .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
@@ -220,15 +225,16 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
 .btn.quiet { background: transparent; border-color: transparent; }
 .btn.light { background: #f1f1f2; border-color: #f1f1f2; color: #0b0b0d; }
 .btn.danger { color: var(--bad); }
-.settings { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 44px; align-items: start; }
-.groups { display: grid; gap: 34px; min-width: 0; }
-.field { display: grid; grid-template-columns: minmax(170px, 2fr) minmax(0, 3fr); gap: 8px 28px; align-items: start; padding: 15px 0; border-top: 1px solid var(--line); }
+.settings { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px 36px; align-items: start; }
+.groups { display: grid; gap: 18px; min-width: 0; grid-column: 1; }
+.groups > section { background: rgba(11, 11, 13, .78); border: 1px solid rgba(255, 255, 255, .09); border-radius: 10px; padding: 16px 20px 6px; }
+.field { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); gap: 8px 24px; align-items: start; padding: 13px 2px; border-top: 1px solid var(--line); }
 .field .lbl b { display: block; font-weight: 600; }
-.field .lbl small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.45; margin-top: 3px; max-width: 46ch; }
+.field .lbl small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.45; margin-top: 3px; }
 .field .ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
-.field .ctl input[type="text"] { flex: 1 1 220px; min-width: 0; background: var(--panel); border: 1px solid #3a3a40; border-radius: 5px; padding: 8px 10px; }
+.field .ctl input[type="text"] { flex: 1 1 220px; max-width: 640px; min-width: 0; background: var(--panel); border: 1px solid #3a3a40; border-radius: 5px; padding: 8px 10px; }
 .field .ctl input[type="text"]::placeholder { color: var(--faint); }
-.field .ctl input[type="range"] { flex: 1 1 220px; min-width: 0; accent-color: var(--accent); }
+.field .ctl input[type="range"] { flex: 1 1 220px; max-width: 420px; min-width: 0; accent-color: var(--accent); }
 .field .ctl .rangeval { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 62px; }
 .field .ctl .verdict { flex-basis: 100%; font-size: 12.5px; color: var(--muted); }
 .field .ctl .verdict[data-state="ok"] { color: #6fdc8c; }
@@ -249,9 +255,14 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
 .switch input:checked + i::after { transform: translateX(20px); background: #fff; }
 .switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
 .summary { position: sticky; top: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: grid; gap: 14px; }
-.summary dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; font-size: 13px; }
-.summary dt { color: var(--muted); }
-.summary dd { margin: 0; }
+.side-col { grid-column: 2; grid-row: 1 / span 4; position: sticky; top: 8px; display: grid; gap: 16px; align-content: start; min-width: 0; }
+.side-col .summary { position: static; }
+.systemcard { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: grid; gap: 12px; }
+.systemcard .rows { border-bottom: 0; }
+.systemcard .rows > li { padding: 9px 0; gap: 10px; }
+.summary dl, .systemcard dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; font-size: 13px; }
+.summary dt, .systemcard dt { color: var(--muted); }
+.summary dd, .systemcard dd { margin: 0; overflow-wrap: anywhere; }
 .cmd { background: #0b0b0d; border: 1px solid var(--line); border-radius: 5px; padding: 10px 12px; font: 12px/1.6 var(--font-mono); color: #c9c9d0; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 12.5px; color: var(--warn); }
 .rows { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
@@ -264,6 +275,10 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
 .prose { max-width: 72ch; display: grid; gap: 14px; color: #dcdce0; }
 .prose p, .prose ul { margin: 0; }
 .prose ul { padding-left: 18px; color: var(--muted); display: grid; gap: 4px; }
+.lang-toggle { position: fixed; right: 20px; bottom: 16px; z-index: 5; display: flex; border: 1px solid #3a3a40; border-radius: 6px; overflow: hidden; background: rgba(11, 11, 13, .88); }
+.lang-toggle button { font: 700 11px/1 var(--font); letter-spacing: .06em; color: var(--muted); background: transparent; border: 0; padding: 7px 10px; cursor: pointer; }
+.lang-toggle button.active { background: #f1f1f2; color: #0b0b0d; }
+.lang-toggle button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .toast { position: fixed; right: 22px; bottom: 22px; max-width: min(520px, calc(100vw - 44px)); background: #1d1d20; border: 1px solid #45454c; border-radius: 8px; padding: 12px 16px;
          box-shadow: 0 16px 40px rgba(0, 0, 0, .55); z-index: 20; overflow-wrap: anywhere; }
 
@@ -294,6 +309,7 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
   .top nav a { font-size: 14.5px; }
   .settings { grid-template-columns: minmax(0, 1fr); }
   .summary { position: static; }
+  .side-col { position: static; grid-column: 1 / -1; grid-row: auto; }
 }
 @media (max-width: 940px) {
   :root { --pad: 28px; }
@@ -381,6 +397,10 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
           <h2 class="label" style="margin:0">Graphics card</h2>
           <div id="gpu-body"></div>
         </aside>
+        <aside class="setupcard" id="linuxcard" aria-label="Linux setup" hidden>
+          <h2 class="label" style="margin:0">Linux setup</h2>
+          <div id="linux-body"></div>
+        </aside>
         <aside class="setupcard" id="updatecard" aria-label="Update" hidden>
           <h2 class="label" style="margin:0">Update</h2>
           <div id="update-body"></div>
@@ -415,7 +435,7 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
               <button type="button" class="preset" data-preset="lucia" title="Lucia" aria-label="Use Lucia as the profile picture" aria-pressed="false"><img src="assets/avatar-lucia.jpg" alt="Lucia"></button>
               <button type="button" class="preset" data-preset="jason" title="Jason" aria-label="Use Jason as the profile picture" aria-pressed="false"><img src="assets/avatar-jason.jpg" alt="Jason"></button>
               <button type="button" class="preset" data-preset="" title="Key art" aria-label="Use the key art as the profile picture" aria-pressed="false"><img src="assets/tile.jpg" alt="Key art"></button>
-              <button type="button" class="preset preset-add" id="preset-add" title="Your own photo" aria-label="Choose your own profile picture"><span aria-hidden="true">+</span></button>
+              <button type="button" class="preset preset-add" id="preset-add" title="Your own photo" aria-label="Choose your own profile picture"><span aria-hidden="true"></span></button>
             </div>
           </div>
           <div class="optblock">
@@ -429,13 +449,20 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
             <div id="save-confirm" hidden></div>
           </div>
           <div class="groups" id="groups"></div>
-          <aside class="summary" aria-label="This start">
-            <h2 class="label" style="margin:0">This start</h2>
-            <dl id="summary"></dl>
-            <pre class="cmd" id="cmd"></pre>
-            <ul class="notes" id="notes"></ul>
-            <button class="btn" type="button" id="cmd-copy"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy the command</button>
-          </aside>
+          <div class="side-col">
+            <aside class="summary" aria-label="This start">
+              <h2 class="label" style="margin:0">This start</h2>
+              <dl id="summary"></dl>
+              <pre class="cmd" id="cmd"></pre>
+              <ul class="notes" id="notes"></ul>
+              <button class="btn" type="button" id="cmd-copy"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy the command</button>
+            </aside>
+            <aside class="systemcard" aria-label="System">
+              <h2 class="label" style="margin:0">System</h2>
+              <dl id="system-rows"></dl>
+              <ul class="rows" id="system-checks"></ul>
+            </aside>
+          </div>
         </div>
       </section>
 
@@ -524,6 +551,9 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
 </div>
 <input type="file" id="avatar-file" accept="image/png,image/jpeg,image/webp" hidden>
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="lang-toggle" id="lang-toggle" role="group" aria-label="Language">
+  <button type="button" data-lang="en">EN</button><button type="button" data-lang="es">ES</button>
+</div>
 <script>
 "use strict";
 // ---------------------------------------------------------------- small helpers (from the Mandy launcher)
@@ -557,6 +587,250 @@ function toast(text) {
 function copyText(text, done) {
   (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(done), () => toast("Copying is not allowed here; select the text instead."));
 }
+// ---------------------------------------------------------------- language (English/Español)
+// The page renders in English; when the language setting is "es", every rendered
+// text/placeholder/title/aria-label whose whole normalized text is in I18N_ES (or
+// matches an I18N_PATTERNS template) is swapped in place after each render.
+// Originals are kept per node/attribute, so switching back restores English exactly.
+// Server log lines and rare server error toasts stay English in this version.
+let LANG = "en";
+const I18N_ES = {
+  "Loading your games…": "Cargando tus juegos…",
+  "Sample data. Launch-CNF.bat shows your own.": "Datos de ejemplo. Launch-CNF.bat muestra los tuyos.",
+  "Your Xbox copy, running on this PC (CNF).": "Tu copia de Xbox, ejecutándose en esta PC (CNF).",
+  "Play": "Jugar", "Stop": "Detener", "Set up": "Configurar", "Settings": "Configuración",
+  "Setup": "Configuración", "Graphics card": "Tarjeta gráfica", "Linux setup": "Configuración de Linux",
+  "Update": "Actualización", "About": "Acerca de", "About this launcher": "Acerca de este lanzador",
+  "Profiles": "Perfiles", "Manage profiles…": "Administrar perfiles…", "Active profile": "Perfil activo",
+  "Active": "Activo", "Create profile": "Crear perfil", "New profile name": "Nombre del nuevo perfil",
+  "Saves": "Partidas guardadas", "Back up saves now": "Respaldar partidas ahora",
+  "Auto-backup before each launch": "Respaldo automático antes de cada inicio",
+  "This start": "Este inicio", "Copy the command": "Copiar el comando", "Check for updates": "Buscar actualizaciones",
+  "Update available": "Actualización disponible", "Shader rebuild": "Recompilación de shaders",
+  "Download & verify": "Descargar y verificar", "Later": "Más tarde", "Try again": "Intentar de nuevo",
+  "Crop your photo": "Recorta tu foto",
+  "Drag to position, slide to zoom. It fills the circle.": "Arrastra para posicionar, desliza para acercar. Ocupa el círculo.",
+  "Zoom": "Acercamiento", "Use this photo": "Usar esta foto", "Cancel": "Cancelar",
+  "Log": "Registro", "Logs folder": "Carpeta de registros", "Copy": "Copiar",
+  "Auto-optimize (experimental)": "Optimización automática (experimental)",
+  "Reset settings…": "Restablecer configuración…",
+  "Auto-optimize adjusts the console profile, frame rate and texture memory for your graphics card, and saves your current settings first so Reset can bring them back. It is experimental: results vary by PC and scene, and it may not improve performance. Controls, folders and picture choices are left alone; DLSS mode lives in the game's F10 menu.": "La optimización automática ajusta el perfil de consola, el límite de fotogramas y la memoria de texturas para tu tarjeta gráfica, y guarda primero tu configuración actual para que Restablecer pueda restaurarla. Es experimental: los resultados varían según PC y escena, y puede que no mejore el rendimiento. Los controles, las carpetas y las elecciones de imagen no se tocan; el modo DLSS vive en el menú F10 del juego.",
+  "Each profile has its own saves and game settings, and its own picture (Settings, Launcher, below). Switching takes effect at the next launch. Your original saves stay in “Player 1”.": "Cada perfil tiene sus propias partidas y configuración del juego, y su propia imagen (Configuración, Lanzador, abajo). El cambio surte efecto en el siguiente inicio. Tus partidas originales quedan en «Player 1».",
+  "Profile picture for the active profile — pick one of these, or your own file under Launcher, below.": "Foto de perfil para el perfil activo: elige una de estas o tu propio archivo en Lanzador, abajo.",
+  "CNF (larp) is a compatibility runtime that runs your own copy of the Xbox Series game on this PC: a loader that maps the game's executable and a Direct3D 12 layer that draws its frames on your graphics card. It runs your own copy and only reads it. The switches here do the same job as the series-s.cmd and series-x.cmd scripts, with friendlier names.": "CNF (larp) es un runtime de compatibilidad que ejecuta tu propia copia del juego de Xbox Series en esta PC: un cargador que mapea el ejecutable del juego y una capa de Direct3D 12 que dibuja sus fotogramas en tu tarjeta gráfica. Ejecuta tu copia y solo la lee. Los interruptores de aquí hacen el mismo trabajo que los scripts series-s.cmd y series-x.cmd, con nombres más amigables.",
+  "While playing:": "Mientras juegas:", "shows stats,": "muestra estadísticas,",
+  "opens the game's settings,": "abre los ajustes del juego,",
+  "is first person. The first start after a big CNF update spends a while building shaders — that is normal, and only happens once.": "es la primera persona. El primer inicio tras una gran actualización de CNF tarda en compilar shaders — es normal y solo ocurre una vez.",
+  "It is an unofficial, independent project. It is not made, endorsed or supported by the game's publisher, and it contains none of the game: it runs your own copy, reads it, and never goes online. The picture behind PLAY is art the page draws, unless you choose your own in Settings.": "Es un proyecto independiente y no oficial. No está hecho, respaldado ni apoyado por el editor del juego, y no contiene nada del juego: ejecuta tu copia, la lee y nunca se conecta a internet. La imagen detrás de JUGAR es arte que dibuja la página, a menos que elijas la tuya en Configuración.",
+  "Built on the work of others": "Construido sobre el trabajo de otros",
+  "CNF/larp by gamingwithhomie and its contributors: the runtime this launcher starts": "CNF/larp de gamingwithhomie y sus colaboradores: el runtime que inicia este lanzador",
+  "The Mandy (Leonida) launcher by ProjectLeonida: this page's design and its little server, ported here": "El lanzador Mandy (Leonida) de ProjectLeonida: el diseño de esta página y su pequeño servidor, adaptados aquí",
+  "The VIctory lineage these projects grew from": "El linaje VIctory del que crecieron estos proyectos",
+  "Licence: GPL-3.0-or-later. This launcher is free software ported from Mandy's; CNF/larp is GPL-3.0-or-later too.": "Licencia: GPL-3.0-or-later. Este lanzador es software libre adaptado de Mandy; CNF/larp también es GPL-3.0-or-later.",
+  "Show or hide the names": "Mostrar u ocultar los nombres", "GTA VI through CNF": "GTA VI mediante CNF",
+  "Input mode": "Modo de entrada", "More for this start": "Más opciones para este inicio", "Profile": "Perfil",
+  "Close update details": "Cerrar detalles de la actualización", "Close the log": "Cerrar el registro",
+  "Output of the game": "Salida del juego",
+  "Use Lucia as the profile picture": "Usar a Lucia como foto de perfil",
+  "Use Jason as the profile picture": "Usar a Jason como foto de perfil",
+  "Use the key art as the profile picture": "Usar el arte principal como foto de perfil",
+  "Your own photo": "Tu propia foto", "Choose your own profile picture": "Elegir tu propia foto de perfil",
+  "Every option, in Settings": "Todas las opciones, en Configuración",
+  "Folders": "Carpetas", "Performance": "Rendimiento", "Controls": "Controles", "Start": "Inicio", "Launcher": "Lanzador",
+  "Game folder": "Carpeta del juego",
+  "Your own copy: the folder with game_scarlett_master.exe in it. The launcher only reads it.": "Tu propia copia: la carpeta que contiene game_scarlett_master.exe. El lanzador solo la lee.",
+  "CNF folder": "Carpeta de CNF", "C:\\path\\to\\Larp": "C:\\ruta\\a\\Larp",
+  "The folder with series-s.cmd and bin\\larp.exe in it. Saves, cache and logs stay inside it.": "La carpeta con series-s.cmd y bin\\larp.exe. Las partidas, la caché y los registros quedan dentro.",
+  "Proton folder": "Carpeta de Proton", "Unpacked GE-Proton folder": "Carpeta de GE-Proton descomprimido",
+  "Linux only, and optional: the folder with the 'proton' file in it (GE-Proton unpacked from GitHub). Leave empty to use Proton Experimental from Steam automatically.": "Solo Linux, y opcional: la carpeta que contiene el archivo 'proton' (GE-Proton descomprimido de GitHub). Déjala vacía para usar Proton Experimental de Steam automáticamente.",
+  "Console profile": "Perfil de consola",
+  "Series S is the lighter picture, for cards with 8–12 GB of memory (this PC). Series X is for 16 GB or more.": "Series S es la imagen más ligera, para tarjetas de 8–12 GB de memoria (esta PC). Series X es para 16 GB o más.",
+  "Frame rate": "Límite de fotogramas",
+  "The frame rate the game aims for. The game's own is 30; higher asks the card for more.": "Los fotogramas por segundo que el juego intenta alcanzar. El propio juego usa 30; valores mayores exigen más a la tarjeta.",
+  "Let the game decide texture memory": "Dejar que el juego decida la memoria de texturas",
+  "Turn this off to cap, in megabytes, how much texture and geometry the game streams. Lower caps suit smaller cards; too low and textures load and drop in turn.": "Desactívalo para limitar, en megabytes, cuánta textura y geometría transmite el juego. Los límites bajos convienen a tarjetas pequeñas; si es demasiado bajo, las texturas aparecen y desaparecen por turnos.",
+  "Texture memory cap": "Límite de memoria de texturas",
+  "Mouse and keyboard controls": "Controles con mouse y teclado",
+  "Play with mouse and keyboard instead of a controller. The same switch is in the game's F10 menu, under Controls.": "Juega con mouse y teclado en lugar de un control. El mismo interruptor está en el menú F10 del juego, en Controles.",
+  "Mouse camera": "Cámara del mouse", "Stick emulation": "Emulación de stick",
+  "Direct moves the camera exactly where the mouse points. Stick emulates the controller stick, as the game expects.": "Directo mueve la cámara exactamente a donde apunta el mouse. Stick emula el stick del control, como espera el juego.",
+  "Skip the intro video": "Omitir el video introductorio",
+  "Start at the title instead of the opening video, as series-s.cmd does.": "Empieza en el título en lugar del video inicial, como hace series-s.cmd.",
+  "Profile picture": "Foto de perfil", "None: the tile key art is shown": "Ninguna: se muestra el arte principal de la portada",
+  "Shown in the round button at the top right, for the active profile. Without one, the game-tile key art is used.": "Se muestra en el botón redondo arriba a la derecha, para el perfil activo. Sin una, se usa el arte principal de la portada.",
+  "Background picture": "Imagen de fondo", "None: the page draws its own art": "Ninguna: la página dibuja su propio arte",
+  "A picture of your own behind PLAY. Without one, the page draws its own art; nothing is downloaded.": "Una imagen tuya detrás de JUGAR. Sin una, la página dibuja su propio arte; no se descarga nada.",
+  "Discord rich presence": "Presencia enriquecida de Discord",
+  "Shows “In CNF Launcher” — and “Playing GTA VI” with elapsed time while the game runs — on your Discord profile. Needs the app ID below; without one, nothing is sent to Discord.": "Muestra «In CNF Launcher» —y «Playing GTA VI» con el tiempo transcurrido mientras el juego se ejecuta— en tu perfil de Discord. Necesita el ID de la app de abajo; sin él, no se envía nada a Discord.",
+  "Discord app ID": "ID de la app de Discord", "Discord developer app ID (optional)": "ID de app de desarrollador de Discord (opcional)",
+  "Create a free app at discord.com/developers/applications (New Application), then paste its Application ID here. The ID is not a secret. Leave it empty and presence stays off.": "Crea una app gratuita en discord.com/developers/applications (Nueva aplicación) y pega aquí su ID de aplicación. El ID no es secreto. Déjalo vacío y la presencia queda apagada.",
+  "Language": "Idioma", "English": "Inglés",
+  "System": "Sistema", "Version": "Versión", "Platform": "Plataforma", "Graphics": "Gráficos",
+  "Not detected": "No detectado", "Connected": "Conectado", "On": "Activado", "Off": "Desactivado",
+  "The launcher's language. Changes apply immediately.": "El idioma del lanzador. Los cambios se aplican de inmediato.",
+  "Recommended for this PC": "Recomendado para esta PC",
+  "Series S · 60 fps · 2500 MB textures": "Series S · 60 fps · texturas de 2500 MB",
+  "Lightest": "El más ligero", "Series S · 30 fps · 1500 MB textures": "Series S · 30 fps · texturas de 1500 MB",
+  "Best picture (16 GB+ cards)": "Mejor imagen (tarjetas de 16 GB+)",
+  "Series X · 60 fps · game decides textures": "Series X · 60 fps · el juego decide las texturas",
+  "Your own options": "Tus propias opciones",
+  "Profile": "Perfil", "Texture memory": "Memoria de texturas", "Intro video": "Video introductorio",
+  "Game decides": "El juego decide", "Controller": "Control", "Skipped": "Omitido", "Shown": "Se muestra",
+  "Mouse & keyboard, stick camera": "Mouse y teclado, cámara stick",
+  "Mouse & keyboard, direct camera": "Mouse y teclado, cámara directa",
+  "The CNF folder is not set right: it should hold bin\\larp.exe and series-s.cmd.": "La carpeta de CNF no está bien configurada: debe contener bin\\larp.exe y series-s.cmd.",
+  "Series X wants more texture memory. If pictures look blurry, raise Texture memory to 3000 MB or more, or use Series S.": "Series X quiere más memoria de texturas. Si las imágenes se ven borrosas, sube Memoria de texturas a 3000 MB o más, o usa Series S.",
+  "The stick camera applies when Mouse & keyboard controls are on.": "La cámara stick se aplica cuando Controles con mouse y teclado está activado.",
+  "Choose the game folder": "Elige la carpeta del juego",
+  "Settings, Folders: the folder with game_scarlett_master.exe.": "Configuración, Carpetas: la carpeta con game_scarlett_master.exe.",
+  "Choose the CNF folder": "Elige la carpeta de CNF",
+  "Settings, Folders: the folder with series-s.cmd in it.": "Configuración, Carpetas: la carpeta con series-s.cmd.",
+  "The log has the game's output.": "El registro tiene la salida del juego.",
+  "The log has the game's last lines.": "El registro tiene las últimas líneas del juego.",
+  "Ready": "Listo", "To do": "Por hacer",
+  "Stop the game?": "¿Detener el juego?",
+  "It ends at once. Progress since the last save is lost.": "Termina al instante. Se pierde el progreso desde la última partida guardada.",
+  "Stop it": "Detener", "Keep playing": "Seguir jugando",
+  "Use keyboard and mouse inputs?": "¿Usar entradas de mouse y teclado?",
+  "Switch back to controller inputs?": "¿Volver a usar el control?",
+  "A restart will be required to switch back to controller inputs.": "Necesitarás reiniciar para volver a usar el control.",
+  "A restart will be required.": "Necesitarás reiniciar.",
+  "Yes, keyboard & mouse": "Sí, mouse y teclado", "Yes, controller": "Sí, el control",
+  "Choose the game folder first.": "Primero elige la carpeta del juego.",
+  "Keyboard & mouse inputs — click to switch to controller": "Entradas de mouse y teclado: clic para cambiar al control",
+  "Controller inputs — click to switch to keyboard & mouse": "Entradas del control: clic para cambiar a mouse y teclado",
+  "Controller inputs (no controller detected) — click to switch to keyboard & mouse": "Entradas del control (sin control detectado): clic para cambiar a mouse y teclado",
+  "Auto-optimize is experimental. ": "La optimización automática es experimental. ",
+  "It changes the console profile, frame rate cap and texture memory for your graphics card. Results vary by PC and scene, and better performance is not guaranteed. Your current settings are saved first, so Reset can restore them. Continue?": "Cambia el perfil de consola, el límite de fotogramas y la memoria de texturas para tu tarjeta gráfica. Los resultados varían según PC y escena, y no se garantiza mejor rendimiento. Tu configuración actual se guarda primero, para que Restablecer pueda restaurarla. ¿Continuar?",
+  "Yes, optimize": "Sí, optimizar", "Restore my pre-optimize settings": "Restaurar mi configuración anterior a optimizar",
+  "CNF defaults": "Valores predeterminados de CNF", "Reset settings. ": "Restablecer configuración. ",
+  "CNF defaults for this PC: Series S/X by graphics memory, 60 fps cap, game-decided textures, controller inputs. Your folders and picture choice stay.": "Valores predeterminados de CNF para esta PC: Series S/X según la memoria gráfica, límite de 60 fps, texturas a decisión del juego, controles con mando. Tus carpetas y tu imagen quedan como están.",
+  "Windows will ask for administrator permission — click Yes.": "Windows pedirá permiso de administrador: haz clic en Sí.",
+  "CNF on Linux runs the Windows build through Proton. Finish this setup once:": "CNF en Linux ejecuta la versión de Windows mediante Proton. Termina esta instalación una vez:",
+  "umu-run (Proton runner)": "umu-run (ejecutor de Proton)",
+  "Setup tools (winetricks + cabextract)": "Herramientas de instalación (winetricks + cabextract)",
+  "Vulkan driver": "Controlador Vulkan", "Proton prefix (one-time setup)": "Prefijo de Proton (instalación única)",
+  "missing": "falta", "found": "encontrado", "none found": "ninguno encontrado", "ready": "listo", "not created yet": "aún no creado",
+  "Get Proton one of two ways: install Proton Experimental in Steam, or download GE-Proton from ": "Consigue Proton de una de dos formas: instala Proton Experimental en Steam o descarga GE-Proton desde ",
+  ", unpack it, and choose its folder in Settings → Proton folder.": ", descomprímelo y elige su carpeta en Configuración → Carpeta de Proton.",
+  "Install umu-run with your package manager:": "Instala umu-run con tu gestor de paquetes:",
+  "Install the setup tools with your package manager:": "Instala las herramientas de instalación con tu gestor de paquetes:",
+  "Copy install command": "Copiar comando de instalación", "Install command copied.": "Comando de instalación copiado.",
+  "Copy failed — select the command above and copy it manually.": "No se pudo copiar: selecciona el comando de arriba y cópialo manualmente.",
+  "Select the command above and copy it manually.": "Selecciona el comando de arriba y cópialo manualmente.",
+  "No Vulkan driver was found for your graphics card. Install your GPU's Vulkan driver (Mesa for AMD/Intel, your NVIDIA driver package) — the game needs Vulkan to run through Proton.": "No se encontró ningún controlador Vulkan para tu tarjeta gráfica. Instala el controlador Vulkan de tu GPU (Mesa para AMD/Intel, tu paquete de controladores de NVIDIA): el juego necesita Vulkan para ejecutarse mediante Proton.",
+  "Running setup… (see log)": "Ejecutando instalación… (ver registro)", "Run Linux setup": "Ejecutar instalación de Linux",
+  "Creates the Proton prefix and downloads Microsoft's d3dcompiler into it. Takes a few minutes the first time; output goes to the log.": "Crea el prefijo de Proton y descarga en él el d3dcompiler de Microsoft. Tarda unos minutos la primera vez; la salida va al registro.",
+  "Once Proton and the tools above are in place, this card gains a one-click Linux setup button.": "Cuando Proton y las herramientas de arriba estén instaladas, esta tarjeta mostrará un botón de instalación de Linux con un clic.",
+  "Your original saves folder": "Tu carpeta de partidas original", "Switch to": "Cambiar a", "Remove": "Eliminar",
+  "No profiles yet.": "Aún no hay perfiles.",
+  "Its saves folder is deleted too. This cannot be undone.": "Su carpeta de partidas también se elimina. Esto no se puede deshacer.",
+  "Delete profile": "Eliminar perfil",
+  "No PNG, JPEG or WebP picture at this path.": "No hay ninguna imagen PNG, JPEG o WebP en esta ruta.",
+  "None chosen: the tile key art is shown.": "Ninguna elegida: se muestra el arte principal de la portada.",
+  "None chosen: the page draws its own art behind PLAY.": "Ninguna elegida: la página dibuja su propio arte detrás de JUGAR.",
+  "No save yet for this profile — the first launch creates one. Backing up keeps dated copies you can restore later.": "Este perfil aún no tiene partidas: el primer inicio crea una. Respaldar conserva copias con fecha que podrás restaurar después.",
+  "Archived": "Archivado", "Unarchive": "Desarchivar", "Archive": "Archivar", "Restore": "Restaurar",
+  "Archived snapshots are never pruned. Unarchive to let the newest-20 rule apply again.": "Las copias archivadas nunca se eliminan. Desarchívala para que vuelva a aplicar la regla de las 20 más recientes.",
+  "Archive: exempt this backup from auto-pruning forever": "Archivar: eximir este respaldo de la eliminación automática para siempre",
+  "No backups yet. One click above — or the automatic one before each launch — starts the list.": "Aún no hay respaldos. Un clic arriba —o el automático antes de cada inicio— empieza la lista.",
+  "Your current saves are backed up first, so this can be undone. The game must be stopped.": "Tus partidas actuales se respaldan primero, así que se puede deshacer. El juego debe estar detenido.",
+  "Restore saves": "Restaurar partidas",
+  "Looking for game_scarlett_master.exe in the usual places…": "Buscando game_scarlett_master.exe en los lugares habituales…",
+  "Found your game folder — pick one:": "Se encontró tu carpeta del juego: elige una:",
+  "Found your game folders — pick one:": "Se encontraron tus carpetas del juego: elige una:",
+  "Use this folder": "Usar esta carpeta",
+  "Not found automatically. In Settings, Browse to the folder with game_scarlett_master.exe in it.": "No se encontró automáticamente. En Configuración, explora hasta la carpeta con game_scarlett_master.exe.",
+  "Look again": "Buscar de nuevo", "Find my game": "Buscar mi juego",
+  "Downloading and installing CNF — progress is in the log.": "Descargando e instalando CNF: el progreso está en el registro.",
+  "Looking for an existing CNF install…": "Buscando una instalación existente de CNF…",
+  "Found CNF install — pick one:": "Se encontró una instalación de CNF: elige una:",
+  "Found CNF installs — pick one:": "Se encontraron instalaciones de CNF: elige una:",
+  "No CNF install found automatically. Download it below, or point Settings at your folder.": "No se encontró ninguna instalación de CNF automáticamente. Descárgala abajo o indica tu carpeta en Configuración.",
+  "Find my CNF": "Buscar mi CNF", "Getting CNF…": "Obteniendo CNF…", "Download CNF": "Descargar CNF",
+  "Browse": "Explorar", "Choose": "Elegir",
+  "Changes are saved as you make them. The game keeps its own picture choices in its F10 menu while playing; these are the options read before it starts.": "Los cambios se guardan al hacerlos. El juego conserva sus propias elecciones de imagen en su menú F10 durante la partida; estas son las opciones que se leen antes de que empiece.",
+  "Choose the game folder and the command appears here.": "Elige la carpeta del juego y el comando aparecerá aquí.",
+  "The command is copied.": "Comando copiado.", "The log is copied.": "Registro copiado.",
+  "Copying is not allowed here; select the text instead.": "No se permite copiar aquí; selecciona el texto.",
+  "Stop the game first — input changes apply at the next start.": "Detén primero el juego: los cambios de entrada se aplican en el siguiente inicio.",
+  "Sample view: start the launcher with Launch-CNF.bat to switch inputs.": "Vista de ejemplo: inicia el lanzador con Launch-CNF.bat para cambiar las entradas.",
+  "Sample view: start the launcher with Launch-CNF.bat and this works on your own folders.": "Vista de ejemplo: inicia el lanzador con Launch-CNF.bat y esto funcionará con tus propias carpetas.",
+  "Give the profile a name first.": "Primero dale un nombre al perfil.",
+  "Full rebuild — first launch recompiles (several minutes)": "Reconstrucción completa: el primer inicio recompila (varios minutos)",
+  "Partial rebuild — first launch takes a little longer": "Reconstrucción parcial: el primer inicio tarda un poco más",
+  "No recompilation needed": "No hace falta recompilar",
+  "Partial refresh — most shaders stay cached": "Actualización parcial: la mayoría de shaders quedan en caché",
+};
+const I18N_PATTERNS = [
+  [/^Install larp (.+) now\? Your saves and settings stay as they are\.$/, "¿Instalar larp $1 ahora? Tus partidas y tu configuración quedan como están."],
+  [/^Install larp (.+) now\? Your settings are backed up first, and the game can't be running while it installs\.$/, "¿Instalar larp $1 ahora? Tu configuración se respalda primero y el juego no puede estar ejecutándose mientras se instala."],
+  [/^larp (.+) is available$/, "larp $1 está disponible"],
+  [/^You have (.+)\. Your saves and settings stay as they are\.$/, "Tienes $1. Tus partidas y tu configuración quedan como están."],
+  [/^Download & verify( \(.+\))?$/, "Descargar y verificar$1"],
+  [/^In use: (.+)$/, "En uso: $1"],
+  [/^The launcher's server answered (\d+)$/, "El servidor del lanzador respondió $1"],
+  [/^Set NVIDIA profile \((.+) MB\)$/, "Establecer perfil de NVIDIA ($1 MB)"],
+  [/^— NVIDIA profile already set to (.+) MB\.$/, "— el perfil de NVIDIA ya está en $1 MB."],
+  [/^— profile currently (.+) MB\. Recommended: (.+) MB\.$/, "— perfil actual: $1 MB. Recomendado: $2 MB."],
+  [/^— profile not set yet\. Recommended: (.+) MB\.$/, "— perfil aún sin establecer. Recomendado: $1 MB."],
+  [/^Delete profile “(.+)”\?$/, "¿Eliminar el perfil «$1»?"],
+  [/^Restore saves from (.+)\?$/, "¿Restaurar las partidas de $1?"],
+  [/^Own saves folder \(profiles\/(.+)\)$/, "Carpeta de partidas propia (profiles/$1)"],
+  [/^Current save: (.+) · (.+)\. Backing up keeps dated copies you can restore below\.$/, "Partida actual: $1 · $2. Respaldar conserva copias con fecha que puedes restaurar abajo."],
+  [/^(.+) · Auto-backup$/, "$1 · Respaldo automático"],
+  [/^(.+) · Manual backup$/, "$1 · Respaldo manual"],
+  [/^(.+) · Before restore$/, "$1 · Antes de restaurar"],
+  [/^CNF Launcher, starting larp (.+)\.$/, "CNF Launcher, iniciando larp $1."],
+  [/^CNF Launcher, starting larp (.+)\. Sample data\.$/, "CNF Launcher, iniciando larp $1. Datos de ejemplo."],
+  [/^CNF Launcher, starting larp (.+)\. Preview: nothing is started\.$/, "CNF Launcher, iniciando larp $1. Vista previa: no se inicia nada."],
+];
+const _origText = new WeakMap();
+const _origAttrs = new WeakMap();
+function _i18nKey(s) { return (s || "").trim().replace(/\s+/g, " "); }
+function _translateKey(key) {
+  if (LANG !== "es") return null;
+  if (Object.prototype.hasOwnProperty.call(I18N_ES, key)) return I18N_ES[key];
+  for (const [re, rep] of I18N_PATTERNS) if (re.test(key)) return key.replace(re, rep);
+  return null;
+}
+function applyI18n(root) {
+  if (!root || !root.querySelectorAll) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      const p = node.parentElement;
+      if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE" || p.tagName === "TEXTAREA") return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }});
+  const nodes = [];
+  let n;
+  while ((n = walker.nextNode())) nodes.push(n);
+  for (const node of nodes) {
+    if (!_origText.has(node)) _origText.set(node, node.nodeValue);
+    const orig = _origText.get(node);
+    const tr = _translateKey(_i18nKey(orig));
+    if (tr === null) { if (node.nodeValue !== orig) node.nodeValue = orig; continue; }
+    const lead = (orig.match(/^\s*/) || [""])[0], trail = (orig.match(/\s*$/) || [""])[0];
+    node.nodeValue = lead + tr + trail;
+  }
+  for (const el of root.querySelectorAll("[placeholder], [title], [aria-label]")) {
+    let store = _origAttrs.get(el);
+    if (!store) { store = {}; _origAttrs.set(el, store); }
+    for (const attr of ["placeholder", "title", "aria-label"]) {
+      if (!el.hasAttribute(attr)) continue;
+      if (!(attr in store)) store[attr] = el.getAttribute(attr);
+      const tr = _translateKey(_i18nKey(store[attr]));
+      el.setAttribute(attr, tr === null ? store[attr] : tr);
+    }
+  }
+}
+function applyLang() {
+  LANG = S && S.settings && S.settings.language === "es" ? "es" : "en";
+  document.documentElement.lang = LANG;
+  for (const b of document.querySelectorAll("#lang-toggle button")) b.classList.toggle("active", b.dataset.lang === LANG);
+  applyI18n(document.body);
+}
 // This launcher's logo; where it cannot be loaded, a plain mark drawn here.
 for (const img of document.querySelectorAll("img[data-logo]")) {
   const swap = () => { const s = document.createElementNS(SVGNS, "svg"), u = document.createElementNS(SVGNS, "use"); u.setAttribute("href", "#mark"); s.append(u); s.setAttribute("class", img.className); img.replaceWith(s); };
@@ -566,14 +840,18 @@ for (const img of document.querySelectorAll("img[data-logo]")) {
 // ---------------------------------------------------------------- the options and what they stand for
 // The keys are those of cnf_core.py's settings: folders and the profile are this launcher's own, frame_rate and
 // stream_budget are options.ini's, kb_enabled is controls.ini's.
-const DEFAULTS = { larp_dir: "", game_dir: "", profile: "s", frame_rate: "60", stream_budget: "default",
-  stream_auto: true, stream_mb: 2500, kb_enabled: false, mouse_camera: "direct", skip_intro: true, background: "" };
+const DEFAULTS = { larp_dir: "", game_dir: "", proton_dir: "", profile: "s", frame_rate: "60", stream_budget: "default",
+  stream_auto: true, stream_mb: 2500, kb_enabled: false, mouse_camera: "direct", skip_intro: true, background: "",
+  discord_enabled: true, discord_client_id: "1579510903324410060", language: "en" };
 const GROUPS = [
   { title: "Folders", fields: [
     { key: "game_dir", kind: "path", label: "Game folder", check: "game",
       help: "Your own copy: the folder with game_scarlett_master.exe in it. The launcher only reads it." },
     { key: "larp_dir", kind: "path", label: "CNF folder", check: "larp", placeholder: "C:\\path\\to\\Larp",
-      help: "The folder with series-s.cmd and bin\\larp.exe in it. Saves, cache and logs stay inside it." } ] },
+      help: "The folder with series-s.cmd and bin\\larp.exe in it. Saves, cache and logs stay inside it." },
+    { key: "proton_dir", kind: "path", label: "Proton folder", placeholder: "Unpacked GE-Proton folder",
+      when: () => S && S.platform === "linux",
+      help: "Linux only, and optional: the folder with the 'proton' file in it (GE-Proton unpacked from GitHub). Leave empty to use Proton Experimental from Steam automatically." } ] },
   { title: "Performance", fields: [
     { key: "profile", kind: "seg", label: "Console profile",
       options: [["s", "Series S"], ["x", "Series X"]],
@@ -598,7 +876,15 @@ const GROUPS = [
     { key: "avatar", kind: "file", label: "Profile picture", placeholder: "None: the tile key art is shown",
       help: "Shown in the round button at the top right, for the active profile. Without one, the game-tile key art is used." },
     { key: "background", kind: "file", label: "Background picture", placeholder: "None: the page draws its own art",
-      help: "A picture of your own behind PLAY. Without one, the page draws its own art; nothing is downloaded." } ] },
+      help: "A picture of your own behind PLAY. Without one, the page draws its own art; nothing is downloaded." },
+    { key: "discord_enabled", kind: "switch", label: "Discord rich presence",
+      help: "Shows “In CNF Launcher” — and “Playing GTA VI” with elapsed time while the game runs — on your Discord profile. Needs the app ID below; without one, nothing is sent to Discord." },
+    { key: "discord_client_id", kind: "text", label: "Discord app ID", placeholder: "Discord developer app ID (optional)",
+      when: s => s.discord_enabled,
+      help: "Create a free app at discord.com/developers/applications (New Application), then paste its Application ID here. The ID is not a secret. Leave it empty and presence stays off." },
+    { key: "language", kind: "seg", label: "Language",
+      options: [["en", "English"], ["es", "Español"]],
+      help: "The launcher's language. Changes apply immediately." } ] },
 ];
 // Ready setups, offered in the menu beside PLAY.
 const PRESETS = [
@@ -639,7 +925,7 @@ function quote(arg) { return /[\s"']/.test(arg) ? '"' + arg.replace(/"/g, '\\"')
 // ---------------------------------------------------------------- the state, and where it comes from
 // What the page shows when it is opened as a file, without serve.py behind it. Marked as sample data.
 const SAMPLE = {
-  sample: true, can_run: false, platform: "windows", version: "v1.1.12",
+  sample: true, can_run: false, platform: "windows", linux: null, version: "v1.1.12",
   settings: Object.assign({}, DEFAULTS, { game_dir: "D:\\Games\\your-copy" }),
   checks: [
     { id: "game", state: "ok", title: "Game folder", detail: "game_scarlett_master.exe found" },
@@ -710,7 +996,7 @@ function renderPlay() {
     inputAsked = false;
     fill(st, h("b", null, ready.label), h("span", null, ready.detail));
   }
-  renderSetups(s); renderRail(ready); renderInput(); renderGpu(); AvatarView.refresh(); renderProfiles(); chip();
+  renderSetups(s); renderRail(ready); renderInput(); renderGpu(); renderLinux(); renderSystemCard(); AvatarView.refresh(); renderProfiles(); chip();
   $("sample").hidden = !S.sample;
   $("logline").textContent = S.log.length ? S.log[S.log.length - 1] : "";
   const shot = $("shot"), main = $("main");
@@ -721,6 +1007,7 @@ function renderPlay() {
     shot.hidden = true; shot.dataset.tone = ""; shot.dataset.src = ""; main.dataset.art = "drawn"; main.style.backgroundColor = ""; paintArt();
   }
   tone();
+  applyLang();
 }
 // The menu beside PLAY: the ready setups with the one in use ticked, and your own options when they are none of them.
 function renderSetups(s) {
@@ -790,8 +1077,11 @@ function renderUpdateModal() {
   const cw = $("update-cache");
   if (notes.cache_impact) { cw.hidden = false; cw.textContent = notes.cache_impact; } else cw.hidden = true;
   const impact = $("update-impact"), ci = (notes.cache_impact || "").toUpperCase();
-  let level = 0, impactLabel = "";
-  if (ci.includes("FULL")) { level = 3; impactLabel = "Full rebuild — first launch recompiles (several minutes)"; }
+  let level = notes.impact_level | 0, impactLabel = "";
+  if (level === 3) impactLabel = "Full rebuild — first launch recompiles (several minutes)";
+  else if (level === 2) impactLabel = "Partial rebuild — first launch takes a little longer";
+  else if (level === 1) impactLabel = "No recompilation needed";
+  else if (ci.includes("FULL")) { level = 3; impactLabel = "Full rebuild — first launch recompiles (several minutes)"; }
   else if (ci.includes("PARTIAL")) { level = 2; impactLabel = "Partial refresh — most shaders stay cached"; }
   else if (ci.includes("NONE")) { level = 1; impactLabel = "No recompilation needed"; }
   if (level) {
@@ -825,6 +1115,7 @@ function renderUpdateModal() {
       fill($("update-notes"), kids);
     }
   }
+  applyLang();
 }
 function renderInput() {
   const b = $("input-toggle"), kb = S.settings.kb_enabled, pad = !!(S.input && S.input.controller);
@@ -872,6 +1163,57 @@ function renderGpu() {
       h("div", { class: "row" }, h("button", { class: "btn light", type: "button", onclick: () => act("nv-profile", {}) }, "Set NVIDIA profile (" + g.recommended_mb + " MB)")),
       h("p", null, "Windows will ask for administrator permission — click Yes."));
   }
+}
+const LINUX_CMDS = {
+  arch: "sudo pacman -S umu-launcher winetricks cabextract",
+  fedora: "sudo dnf install umu-launcher winetricks cabextract",
+  debian: "sudo apt install winetricks cabextract, then run: pipx install umu-launcher",
+};
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast("Install command copied."),
+      () => toast("Copy failed — select the command above and copy it manually."));
+  } else toast("Select the command above and copy it manually.");
+}
+// The Linux runtime pieces (Proton underneath): hidden on Windows, hidden once everything
+// is in place, and otherwise names what is missing plus the exact install command for
+// this distro family. System packages are never installed from here (no silent sudo);
+// upstream's own setup.sh is user-space and runs as a logged background job.
+function renderLinux() {
+  const card = $("linuxcard"), lx = S.linux;
+  if (!lx || S.platform !== "linux" || !lx.install) { card.hidden = true; return; }
+  const vulkan = (lx.vulkan || []).join(", ");
+  if (lx.ready && lx.prefix_ready && vulkan) { card.hidden = true; return; }
+  card.hidden = false;
+  const body = [h("p", null, "CNF on Linux runs the Windows build through Proton. Finish this setup once:")];
+  const row = (label, value) => body.push(h("p", null, h("b", null, label + ": "), value));
+  row("Proton", lx.proton || "missing");
+  row("umu-run (Proton runner)", lx.umu_run ? "found" : "missing");
+  row("Setup tools (winetricks + cabextract)", lx.winetricks && lx.cabextract ? "found" : "missing");
+  row("Vulkan driver", vulkan || "none found");
+  row("Proton prefix (one-time setup)", lx.prefix_ready ? "ready" : "not created yet");
+  if (!lx.proton) body.push(h("p", null,
+    "Get Proton one of two ways: install Proton Experimental in Steam, or download GE-Proton from ",
+    h("a", { href: "https://github.com/GloriousEggroll/proton-ge-custom/releases", target: "_blank", rel: "noopener" }, "GitHub"),
+    ", unpack it, and choose its folder in Settings → Proton folder."));
+  if (!lx.umu_run || !lx.winetricks || !lx.cabextract) {
+    const cmd = LINUX_CMDS[lx.distro] || "Install umu-launcher, winetricks and cabextract with your package manager.";
+    body.push(h("p", null, (!lx.umu_run ? "Install umu-run" : "Install the setup tools") + " with your package manager:"));
+    body.push(h("p", null, h("code", null, cmd)));
+    body.push(h("div", { class: "row" },
+      h("button", { class: "btn", type: "button", onclick: () => copyText(cmd) }, "Copy install command")));
+  }
+  if (!vulkan) body.push(h("p", null,
+    "No Vulkan driver was found for your graphics card. Install your GPU's Vulkan driver (Mesa for AMD/Intel, your NVIDIA driver package) — the game needs Vulkan to run through Proton."));
+  if (lx.setup_needed && lx.proton && lx.umu_run && lx.winetricks) {
+    body.push(h("div", { class: "row" },
+      h("button", { class: "btn light", type: "button", disabled: lx.setting_up || null,
+        onclick: () => act("linux-setup", {}) }, lx.setting_up ? "Running setup… (see log)" : "Run Linux setup")));
+    body.push(h("p", null, "Creates the Proton prefix and downloads Microsoft's d3dcompiler into it. Takes a few minutes the first time; output goes to the log."));
+  } else if (lx.setup_needed) {
+    body.push(h("p", null, "Once Proton and the tools above are in place, this card gains a one-click Linux setup button."));
+  }
+  fill($("linux-body"), ...body);
 }
 // Avatar surfaces (header circle, profile menu, profile rows, preset rings) all render from this one
 // resolver, so they can never disagree about which picture a profile has. The server owns path
@@ -1053,17 +1395,19 @@ function renderChecks() {
     rows.push(h("li", null, h("div", { class: "grow extra" }, kids)));
   }
   fill($("checks"), rows);
+  applyLang();
 }
 
 // ---------------------------------------------------------------- Settings
 let saveTimer = 0;
 function change(patch) {
   Object.assign(S.settings, patch);
+  const langChanged = Object.prototype.hasOwnProperty.call(patch, "language");
   render();
   if (S.sample) return;
   clearTimeout(saveTimer);
   savePending = true;
-  saveTimer = setTimeout(async () => { try { S = (await call("settings", S.settings)).state; renderSummary(); renderPlay(); renderVerdicts(); renderChecks(); } catch (err) { toast(err.message); } savePending = false; }, 250);
+  saveTimer = setTimeout(async () => { try { S = (await call("settings", S.settings)).state; renderSummary(); renderPlay(); renderVerdicts(); renderChecks(); if (langChanged) location.reload(); } catch (err) { toast(err.message); } savePending = false; }, 250);
 }
 function valueOf(f, s) { return s[f.key]; }
 function patchFor(f, raw) { return { [f.key]: f.type === "int" ? Number(raw) : raw }; }
@@ -1126,6 +1470,24 @@ function renderSettings() {
   renderSummary(); renderOptConfirm();
 }
 function commandText() { const c = S.sample ? localCommand(S.settings) : S.command; return c ? c.map(quote).join(" ") : ""; }
+function renderSystemCard() {
+  const rowsEl = $("system-rows");
+  if (!rowsEl) return;
+  const g = S.gpu || {};
+  const gb = g.detected ? Math.round(g.vram_mb / 1024 * 10) / 10 : 0;
+  const discordOn = !!(S.settings && S.settings.discord_enabled && S.settings.discord_client_id);
+  const rows = [
+    ["Version", S.version || ""],
+    ["Platform", S.platform === "linux" ? "Linux" : "Windows"],
+    ["Graphics", g.detected ? `${g.name} · ${gb} GB` : "Not detected"],
+    ["Controller", S.input && S.input.controller ? "Connected" : "Not detected"],
+    ["Discord", discordOn ? "On" : "Off"],
+  ];
+  fill(rowsEl, rows.map(([k, v]) => [h("dt", null, k), h("dd", null, v)]));
+  fill($("system-checks"), (S.checks || []).map(c => h("li", null,
+    h("span", { class: "tagline" + (c.state === "ok" ? "" : " warn") }, c.state === "ok" ? "Ready" : "To do"),
+    h("div", { class: "grow" }, h("b", null, c.title), h("small", null, c.detail)))));
+}
 function renderSummary() {
   const s = S.settings;
   fill($("summary"), facts(s).map(([k, v]) => [h("dt", null, k), h("dd", null, v)]));
@@ -1145,11 +1507,13 @@ function route() {
   for (const a of document.querySelectorAll("#nav a")) a.getAttribute("href") === "#" + name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   $("main").dataset.page = name; $("scroll").scrollTop = 0; menu(false); tone(); chip();
   paintArt();
+  $("lang-toggle").style.display = name === "play" ? "flex" : "none";
 }
 function render() {
   $("build").textContent = "CNF Launcher, starting larp " + S.version + (S.can_run ? "." : S.sample ? ". Sample data." : ". Preview: nothing is started.");
   renderPlay(); renderSettings(); renderChecks(); renderUpdate(); renderProfiles(); renderProfileMenu(); renderSaves();
   $("log").textContent = S.log.join("\n");
+  applyLang();
 }
 function listen() {   // the game's output and the state, as the server sends them
   const es = new EventSource("/api/events");
@@ -1224,6 +1588,9 @@ cropBox.addEventListener("pointermove", e => { if (!crop.drag) return; crop.x = 
 cropBox.addEventListener("pointerup", () => { crop.drag = null; });
 cropBox.addEventListener("pointercancel", () => { crop.drag = null; });
 $("avatar-img").addEventListener("error", e => { const i = e.target; if (!i.dataset.fbk) { i.dataset.fbk = "1"; i.src = "assets/logo.svg"; } });
+for (const b of document.querySelectorAll("#lang-toggle button")) b.addEventListener("click", () => {
+  if (S && S.settings && S.settings.language !== b.dataset.lang) change({ language: b.dataset.lang });
+});
 $("backup-btn").addEventListener("click", () => act("backup-saves", {}));
 $("autobackup-toggle").addEventListener("change", e => change({ auto_backup: e.target.checked }));
 $("shot").addEventListener("load", e => {   // how bright the capture is where the words sit
