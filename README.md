@@ -13,7 +13,8 @@ design come from there; the CNF settings and launch logic are new, in
 ## Run it
 
 Double-click **`LarpLauncher.exe`** (custom icon, no console window; it
-starts `serve.py` under `pythonw` and exits with it). It opens the page in
+starts `serve.py` under the bundled Python (`python\pythonw.exe`, included in
+the download — no separate Python install needed) and exits with it). It opens the page in
 its own Edge/Chrome app window and exits on its own about 12 s after the
 window is closed (a running game is never ended by that). `Launch-CNF.bat`
 remains as the transparent fallback and for passing flags like `--no-run`.

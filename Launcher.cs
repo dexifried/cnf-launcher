@@ -16,7 +16,14 @@ internal static class Program
     private static int Main(string[] args)
     {
         string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-        string python = FindPythonExe("pythonw.exe");
+        // Bundled Python first (the release zip ships embeddable CPython in python\):
+        // no separate Python install needed and no PATH luck involved.
+        string python = null;
+        string bundledW = Path.Combine(dir, "python", "pythonw.exe");
+        string bundledC = Path.Combine(dir, "python", "python.exe");
+        if (File.Exists(bundledW)) python = bundledW;
+        else if (File.Exists(bundledC)) python = bundledC;
+        if (python == null) python = FindPythonExe("pythonw.exe");
         if (python == null) python = FindPythonExe("python.exe"); // fallback still ties lifetimes via WaitForExit
         if (python == null) return 1;
 
@@ -53,11 +60,14 @@ internal static class Program
                 if (File.Exists(candidate)) return candidate;
             }
         }
-        string root = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Programs", "Python");
-        if (Directory.Exists(root))
+        string[] roots = {
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                         "Programs", "Python"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Python"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Python")};
+        foreach (string root in roots)
         {
+            if (!Directory.Exists(root)) continue;
             string[] dirs = Directory.GetDirectories(root);
             Array.Sort(dirs);
             for (int i = dirs.Length - 1; i >= 0; i--)

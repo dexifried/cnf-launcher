@@ -1310,6 +1310,21 @@ def _asset_sha256(asset: dict) -> str:
     return sha.lower()
 
 
+def _release_version_key(release: dict) -> tuple:
+    """Ordering key for choosing among same-channel releases: base version,
+    then channel revision (amd.10 > amd.2; a plain stable tag is revision 0),
+    then creation time. List order alone is not trusted — publish order and
+    version order can disagree (a hotfix prerelease published later)."""
+    tag = str(release.get("tag_name", "") or "").lower()
+    match = re.match(r"v?(\d+(?:\.\d+){0,3})(?:-([a-z]+)\.?(\d*))?", tag)
+    if not match:
+        return ((0, 0, 0, 0), 0, str(release.get("created_at", "") or ""))
+    base = tuple(int(part) for part in match.group(1).split("."))
+    base = (base + (0, 0, 0, 0))[:4]
+    revision = int(match.group(3)) if match.group(3) else 0
+    return (base, revision, str(release.get("created_at", "") or ""))
+
+
 def _platform_release(suffix: str) -> tuple[dict, dict]:
     """(release, asset) for this platform's `suffix` zip (\"update\" or \"full\").
 
@@ -1328,11 +1343,17 @@ def _platform_release(suffix: str) -> tuple[dict, dict]:
         return data, asset
     releases = _fetch_github(LATEST_URL.replace("/releases/latest", "/releases?per_page=20"))
     if isinstance(releases, list):
+        candidates = []
         for release in releases:
             asset = _pick_platform_asset(release, suffix, vendor)
             if asset:
-                _asset_sha256(asset)  # fail closed before anything is downloaded
-                return release, asset
+                candidates.append((_release_version_key(release), release, asset))
+        if candidates:
+            # Highest version wins, not whichever the list happens to put first.
+            candidates.sort(key=lambda c: c[0], reverse=True)
+            _key, release, asset = candidates[0]
+            _asset_sha256(asset)  # fail closed before anything is downloaded
+            return release, asset
     raise ValueError(f"no recent release has a {label} {suffix.upper()} zip")
 
 
