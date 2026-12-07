@@ -98,6 +98,24 @@ keeps working interchangeably.
   `Launcher.cs` in this repo if you want to read it. You can always
   skip the stub entirely with `Launch-CNF.bat` (now location-relative:
   it works from the folder you unzipped to, under any name).
+- **Antivirus false positives (expected)**: the stub is an unsigned
+  .NET program whose whole job is spawning `pythonw`, which is the
+  exact shape some ML heuristics flag. Scanned 7 Dec 2026 on Jotti
+  (14 engines): `LarpLauncher.exe` is flagged by 3 of 13 —
+  BitDefender, eScan and G DATA, all as the generic
+  `Gen:Variant.MSILHeracles.274712`
+  ([report](https://virusscan.jotti.org/en-US/filescanjob/308xyxlq6m)).
+  Both release zips score 4 of 14: the same three via the stub inside,
+  plus ZXCore flagging the archive itself as
+  `Downloader/ZIP.PyDownloadRun`
+  ([slim](https://virusscan.jotti.org/en-US/filescanjob/h6agxlyvze),
+  [bundled](https://virusscan.jotti.org/en-US/filescanjob/9khw69nmsw)).
+  The bundled `python.exe`/`pythonw.exe` are official signed binaries
+  from python.org and added no detections (bundled scores the same
+  4/14 as slim), and a local Microsoft Defender scan found no threats.
+  If your antivirus quarantines the stub or zip anyway: verify the
+  SHA-256 above, then judge the source — `Launcher.cs` (71 lines) and
+  the whole server are in this repo.
 - **Elevated steps run upstream code**: **Set NVIDIA profile** runs
   `bin\larp.exe` from your CNF folder elevated (Windows asks via UAC),
   and installing an update extracts the upstream zip over your Larp
