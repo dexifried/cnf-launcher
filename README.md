@@ -74,6 +74,14 @@ keeps working interchangeably.
 The launcher itself is stdlib Python, so it runs on Linux today with
 `python3 serve.py` (the `.exe` stub is Windows-only and simply not needed;
 the folder picker falls back to typing the path when Tkinter is absent).
+
+To get a desktop icon like on Windows, run `./install-linux.sh` once (or
+`bash install-linux.sh`): it adds **CNF Launcher** to your app menu and an
+icon on your desktop, both pointing at `Launch-CNF.sh` in this folder.
+No sudo and no system changes — everything lands in
+`~/.local/share/applications` and `~/Desktop`. On KDE Plasma the desktop
+icon may ask once whether to allow launching; click Allow.
+
 Playing needs upstream's Linux build: the same `bin\larp.exe` (a Windows
 binary), launched through Proton by its `linux/run.sh` — so on Linux the
 launcher drives `run.sh` instead of `larp.exe` directly, with this
