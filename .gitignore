@@ -1,5 +1,7 @@
 __pycache__/
 *.pyc
 *.zip
+*.AppImage
 screenshots/
 /python/
+/check.js

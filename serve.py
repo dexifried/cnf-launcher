@@ -133,10 +133,14 @@ def background_picture(settings: dict, folder: str | None = None) -> str:
 class Launcher:
     """What the page shows and what it can ask for. One job (the game) runs at a time."""
 
+    _starting = False
+
     def __init__(self, settings_path: str | None = None, can_run: bool = True):
         self.settings_path = settings_path
         self.can_run = can_run
         self.lock = threading.RLock()
+        self._gpu_lock = threading.Lock()
+        self._linux_lock = threading.Lock()
         self.process: subprocess.Popen | None = None
         self.kind = ""
         self.job_state = "Ready"
@@ -145,6 +149,12 @@ class Launcher:
         self.last_seen = time.monotonic()
         self.update: dict = {"status": "idle", "message": "", "latest": "", "installed": "",
                              "asset_name": "", "asset_size": 0, "path": "", "notes": None}
+        self.self_update: dict = {"status": "idle", "message": "", "latest": "",
+                                  "current": core.LAUNCHER_VERSION, "url": "", "asset_name": ""}
+        self.vodka_update = {"status":"idle","message":"","latest":"","asset_size":0,"notes":None}
+        self._vodka_asset = None
+        self._vodka_zip = ""
+        self._self_checked_at = 0.0
         self._bg: dict[str, threading.Thread] = {}
         self._update_checked_at = 0.0
         self._gpu_cache: dict = {}
@@ -155,6 +165,7 @@ class Launcher:
         self._play_started_at = 0.0
         self._diagnosis = None
         self._save_watcher = None
+        self._save_finishing = False
         self._candidates: list[str] = []
         self._searched = False
         self._lcandidates: list[str] = []
@@ -182,14 +193,13 @@ class Launcher:
             settings, playing=playing, started_at=self._play_started_at if playing else None))
         self.presence.start()
 
-    def _start_save_watcher(self) -> None:
+    def _start_save_watcher(self, run_settings=None) -> None:
         """Watches the live saves folder for autosaves while the game runs (see SaveWatcher)."""
         self._stop_save_watcher()
-        settings = self.settings()
-        if not settings.get("checkpoint_backups", True):
-            return
+        settings = run_settings or self.settings()
         saves_dir = os.path.join(core._container_dir(core.data_dir(settings)), "saves")
-        watcher = core.SaveWatcher(saves_dir, self._checkpoint_saved)
+        runtime = "vodka" if self.kind == "vodka" else "cnf"
+        watcher = core.SaveWatcher(saves_dir, lambda: self._checkpoint_saved(settings, runtime))
         self._save_watcher = watcher
         watcher.start()
 
@@ -198,10 +208,16 @@ class Launcher:
             self._save_watcher.stop()
             self._save_watcher = None
 
-    def _checkpoint_saved(self) -> None:
-        """An autosave settled: snapshot it so that mission point stays replayable."""
+    def _checkpoint_saved(self, run_settings=None, runtime="cnf") -> None:
+        """Always keep a verified safety copy; optional checkpoints remain visible in Saves."""
+        settings=run_settings or self.settings()
         try:
-            core.snapshot_save(self.settings(), kind="checkpoint")
+            core.safety_backup(settings,self.settings_path,runtime,"checkpoint")
+        except Exception as err:
+            self.say(f"Safety checkpoint failed ({err}); will retry at a later save or exit.")
+        if not settings.get("checkpoint_backups",True):return
+        try:
+            core.snapshot_save(settings, kind="checkpoint")
         except Exception as err:
             self.say(f"Checkpoint backup failed ({err}).")
             return
@@ -244,22 +260,37 @@ class Launcher:
             return {"url": f"/media/background?v={int(stamp)}", "time": stamp, "kind": "picture"}
         return None
 
+    @staticmethod
+    def _cnf_build_changed(update, version):
+        """A release result is meaningful only for the installed build it was checked against."""
+        return bool(update.get("installed") and update["installed"] != version)
+
     def version(self, settings: dict) -> str:
-        return core.larp_version(settings["larp_dir"]) or "(version unknown)"
+        return core.larp_version(settings["larp_dir"]) or "not detected"
 
     def state(self, with_log: bool = True) -> dict:
         settings = self.settings()
         self.maybe_scan(settings["game_dir"])
         self.maybe_scan_larp(settings["larp_dir"])
         command = core.command_display(settings)
+        version = self.version(settings)
+        vodka = self.vodka_state(settings)
+        record = core.sync_record(settings, self.settings_path)
+        # Eligibility is a format hint only. Real checks still run in the sync engine.
+        reviewed = (vodka["supported"] and version in core.SYNC_CNF_TAGS
+                    and vodka["config"]["tag"] in core.SYNC_VODKA_TAGS)
         with self.lock:
-            job = {"running": self.running(), "state": self.job_state, "kind": self.kind,
+            job = {"running": self.running(), "starting": self._starting, "state": self.job_state, "kind": self.kind,
                    "diagnosis": dict(self._diagnosis) if self._diagnosis else None}
             log = list(self.log) if with_log else []
             update = dict(self.update)
+            self_update = dict(self.self_update)
+        if update["status"] in ("available", "uptodate", "downloaded") and self._cnf_build_changed(update, version):
+            update.update(status="idle", installed=version, latest="", asset_name="", asset_size=0,
+                          path="", notes=None, message="The CNF build changed. Check for updates again.")
         return {
             "sample": False, "can_run": self.can_run, "platform": "windows" if core.WINDOWS else "linux",
-            "version": self.version(settings), "settings": settings, "checks": core.checks(settings),
+            "version": version, "settings": settings, "checks": core.checks(settings),
             "command": command,
             "hero": self.hero(settings), "background": self.background(settings),
             "input": {"controller": core.controller_connected()},
@@ -284,6 +315,11 @@ class Launcher:
             "lsearched": self._lsearched,
             "getting_cnf": self._bg_busy("get"),
             "job": job, "log": log, "update": update,
+            "launcher_version": core.LAUNCHER_VERSION, "self_update": self_update,
+            "vodka": vodka,
+            "selected_runtime": core.selected_runtime(self.settings_path),
+            "save_sync": {"mode": record["mode"], "reviewed": reviewed, "error": record.get("error", ""),
+                          "formats": {"cnf": core.SYNC_CNF_TAGS, "vodka": core.SYNC_VODKA_TAGS}},
         }
 
     # ---- the stream of output and state
@@ -326,9 +362,9 @@ class Launcher:
     # ---- running the game
 
     def running(self) -> bool:
-        return self.process is not None and self.process.poll() is None
+        return getattr(self,"_save_finishing",False) or (self.process is not None and self.process.poll() is None)
 
-    def start(self, kind: str, argv: list[str], env: dict, cwd: str) -> str:
+    def start(self, kind: str, argv: list[str], env: dict, cwd: str, *, run_settings=None) -> str:
         """Starts the game as the one job. Returns the message for the page ("" when it started)."""
         shown = subprocess.list2cmdline(argv) if core.WINDOWS else " ".join(argv)
         with self.lock:
@@ -344,20 +380,22 @@ class Launcher:
                 return f"Could not start: {err}"
             self.process = process
             self.kind = kind
+            self._save_finishing = kind in ("play","vodka")
             self.job_state = "Starting"
-            self._play_started_at = time.time() if kind == "play" else 0.0
-            if kind == "play":
+            self._play_started_at = time.time() if kind in ("play","vodka") else 0.0
+            if kind in ("play","vodka"):
                 self._diagnosis = None
-        log_path = os.path.join(core.logs_dir(self.settings()), "play.log") if kind == "play" else None
-        if kind == "play":
+        captured = run_settings or self.settings() if kind in ("play","vodka") else None
+        log_path = os.path.join(core.logs_dir(captured), "play.log") if captured is not None else None
+        if kind in ("play","vodka"):
             self.refresh_presence()
-            self._start_save_watcher()
+            self._start_save_watcher(captured)
         self.say("> " + shown)
         self._send("state", None)
-        threading.Thread(target=self._follow, args=(process, kind, log_path), daemon=True).start()
+        threading.Thread(target=self._follow, args=(process, kind, log_path, captured), daemon=True).start()
         return ""
 
-    def _follow(self, process: subprocess.Popen, kind: str, log_path: str | None) -> None:
+    def _follow(self, process: subprocess.Popen, kind: str, log_path: str | None, captured=None) -> None:
         state = "Starting"
         log_file = None
         if log_path:
@@ -371,7 +409,7 @@ class Launcher:
             self.say(line)
             if log_file:
                 log_file.write(line + "\n")
-            if kind == "play":
+            if kind in ("play","vodka"):
                 new = core.state_for_line(state, line + "\n")
                 if new != state:
                     state = new
@@ -384,8 +422,8 @@ class Launcher:
         with self.lock:
             if self.process is not process:
                 return
-            self.kind = ""
-            self.job_state = "Ready" if code == 0 else f"Exited with code {code}"
+            self.job_state = "Saving recovery copy" if kind in ("play","vodka") else ("Ready" if code == 0 else f"Exited with code {code}")
+        self._send("state",None)
         if kind == "play" and code:
             diagnosis = core.diagnose_exit(code)
             if diagnosis:
@@ -395,36 +433,301 @@ class Launcher:
                 diagnosis["driver_url"] = urls.get(self.gpu().get("vendor", ""), "")
                 with self.lock:
                     self._diagnosis = diagnosis
-        if kind == "play":
-            self._stop_save_watcher()
-            self._play_started_at = 0.0
+        if kind in ("play","vodka"):
+            try:
+                self._stop_save_watcher()
+                core.safety_backup(captured or self.settings(),self.settings_path,"vodka" if kind=="vodka" else "cnf","exit")
+            except Exception as err:
+                self.say(f"Final safety backup failed ({err}). Earlier recovery copies retained.")
+            finally:
+                with self.lock:
+                    self._save_finishing=False
+                    self.kind=""
+                    self.job_state="Ready" if code==0 else f"Exited with code {code}"
+                self._play_started_at=0.0
+            _focus_launcher_window()
             self.refresh_presence()
+        else:
+            with self.lock:self.kind=""
         self._send("state", None)
 
     def play(self) -> str:
-        if self.update.get("status") == "installing":
+        with self.lock:
+            if self._starting:
+                return "A start is already in progress."
+            self._starting = True
+        try:
+            return self._play_once()
+        finally:
+            with self.lock:
+                self._starting = False
+
+    def _play_once(self) -> str:
+        if self.running():
+            return "The game is already running. Stop it first, or wait for it."
+        if self.update.get("status") == "installing" or self._bg_busy("vodka"):
             return "An update is being installed. Wait for it to finish."
         try:
-            argv, env, cwd = core.play_command(self.settings())
-        except ValueError as err:
+            settings = self.settings()
+            argv, env, cwd = core.play_command(settings, prepare=self.can_run)
+            self._sync_for_launch(settings,"cnf")
+            if self.can_run:
+                core.safety_backup(settings,self.settings_path,"cnf","launch")
+        except (ValueError,OSError) as err:
             return str(err)
-        settings = self.settings()
-        if settings.get("auto_backup", True):
+        if self.can_run and settings.get("auto_backup", True):
             try:
                 core.snapshot_save(settings, kind="auto")
                 self.say("Backed up your saves before launch.")
             except Exception as err:
                 self.say(f"Save backup before launch failed ({err}); launching anyway.")
-        return self.start("play", argv, env, cwd)
+        return self.start("play", argv, env, cwd, run_settings=settings)
 
     def stop(self) -> str:
         with self.lock:
-            process = self.process if self.running() else None
+            process = self.process if self.process is not None and self.process.poll() is None else None
         if process is None:
             return "Nothing is running."
         self.say("Stopping ...")
         core.stop_tree(process)
         return ""
+
+    # ---- Independent Vodka runner
+    def vodka_state(self, settings):
+        cfg = core.vodka_config(self.settings_path)
+        result = {"supported":core.WINDOWS,"config":cfg,"ready":False,"reason":"","snapshots":[],"data":"","current_save":None,"command":None,"update":dict(self.vodka_update)}
+        if not core.WINDOWS:
+            result["setup"] = "unsupported"
+            result["reason"]="Vodka integration is Windows-only for now."
+            return result
+        try:
+            isolated=core.vodka_data_settings(settings,self.settings_path)
+            result["data"]=core.data_dir(isolated)
+            result["snapshots"]=core.list_snapshots(isolated)
+            result["current_save"]=core.current_save_info(isolated)
+            argv,_,_=core.vodka_command(settings,self.settings_path)
+            result["command"]=argv
+            result["ready"] = True
+            result["setup"] = "ready"
+        except ValueError as err:
+            result["setup"] = err.step if isinstance(err, core.VodkaSetupError) else "folder"
+            result["reason"] = str(err)
+        return result
+
+    def save_sync_action(self, body):
+        if not self.can_run:
+            return "Preview: no saves changed."
+        with self.lock:
+            if self.running() or self._starting or self._bg_busy("vodka") or self.update.get("status") in ("downloading","verifying","installing"):
+                return "Close the game and wait for updates before syncing."
+            settings=self.settings()
+            if body.get("profile_id")!=settings["active_profile"]:
+                return "Profile changed. Reopen the save sync controls."
+            try:
+                action=body.get("action")
+                if action=="mode":
+                    core.sync_set_mode(settings,self.settings_path,body.get("mode"))
+                    return "Save sync preference saved."
+                core.sync_require_idle_processes()
+                if action=="inspect":
+                    return ""
+                if action=="transfer":
+                    if core.sync_record(settings,self.settings_path)["mode"]=="independent":
+                        return "Select Manual or Automatic sync first."
+                    message=core.sync_transfer(settings,self.settings_path,body.get("source"),body.get("hashes"))
+                    self.say(message)
+                    return message
+                return "Unknown save sync action."
+            except (ValueError,OSError) as err:
+                return str(err)
+
+    def _sync_for_launch(self, settings, target):
+        if not self.can_run:return
+        core.sync_guard_recovery(settings,self.settings_path,target)
+        record=core.sync_record(settings,self.settings_path)
+        if record.get("error"):raise ValueError(record["error"])
+        if record["mode"]=="auto":
+            core.sync_require_idle_processes()
+            note=core.sync_before_launch(settings,self.settings_path,target)
+            if note:self.say(note)
+
+    def select_runtime(self, choice):
+        if not self.can_run:
+            return "Preview: runtime preference not saved."
+        with self.lock:
+            if self.running() or self._starting or self._bg_busy("vodka") or self.update.get("status") in ("downloading","verifying","installing"):
+                return "Stop the game or wait for the update first."
+            try:
+                core.save_runtime_preference(choice,self.settings_path)
+            except (ValueError,OSError) as err:
+                return str(err)
+        self._send("state",None)
+        return ""
+
+    def shared_settings(self, body):
+        if not self.can_run:
+            return "Preview: no settings changed."
+        with self.lock:
+            if self.running() or self._starting or self._bg_busy("vodka"):
+                return "Stop the game or wait for the update first."
+            try:
+                core.save_shared_settings(self.settings(),body,self.settings_path)
+            except (ValueError,OSError) as err:
+                return str(err)
+        return ""
+
+    def vodka_configure(self, body):
+        if not self.can_run:
+            return "Preview: no configuration changed."
+        with self.lock:
+            if self.running() or self._starting or self._bg_busy("vodka"):
+                return "Stop the game or wait for the Vodka update first."
+            try:
+                previous = core.vodka_config(self.settings_path)["folder"]
+                cfg = core.vodka_configure(body, self.settings(), self.settings_path)
+                if cfg["folder"] != previous:
+                    # Release state belongs to the previously selected installation.
+                    # Invalidate the in-memory association, never delete the archive.
+                    self._vodka_asset = None
+                    self._vodka_zip = ""
+                    self._vodka_set(status="idle", latest="", asset_size=0, notes=None,
+                                    message="Folder changed. Check the official Vodka release.")
+            except (ValueError, OSError) as err:
+                return str(err)
+        return ""
+
+    def vodka_play(self):
+        with self.lock:
+            if self.running() or self._starting or self._bg_busy("vodka") or self.update.get("status")=="installing":
+                return "A game or update is already running."
+            self._starting=True
+        try:
+            settings=self.settings()
+            argv,env,cwd=core.vodka_command(settings,self.settings_path,prepare=self.can_run)
+            isolated=core.vodka_data_settings(settings,self.settings_path)
+            self._sync_for_launch(settings,"vodka")
+            if self.can_run:
+                core.safety_backup(isolated,self.settings_path,"vodka","launch")
+            if self.can_run and settings.get("auto_backup",True):
+                try:
+                    core.snapshot_save(isolated,kind="auto")
+                except Exception as err:
+                    self.say(f"Vodka backup failed: {err}")
+                    return "Vodka backup failed; launch cancelled to protect saves."
+            return self.start("vodka",argv,env,cwd,run_settings=isolated)
+        except (ValueError,OSError) as err:
+            return str(err)
+        finally:
+            with self.lock:
+                self._starting=False
+
+    def vodka_save_action(self, action, body):
+        if not self.can_run:
+            return "Preview: no Vodka saves changed."
+        with self.lock:
+            if self.running() or self._starting or self._bg_busy("vodka"):
+                return "Stop the game or wait for the update first."
+            try:
+                cfg=self.settings()
+                if body.get("profile_id")!=cfg["active_profile"]:
+                    return "Profile changed. Reopen the Vodka save list."
+                isolated=core.vodka_data_settings(cfg,self.settings_path)
+                if action=="backup":
+                    core.snapshot_save(isolated,kind="manual")
+                elif action=="restore":
+                    core.sync_guard_recovery(cfg,self.settings_path,"vodka")
+                    core.safety_backup(isolated,self.settings_path,"vodka","restore")
+                    core.restore_snapshot(isolated,body.get("id"))
+                elif action=="archive":
+                    core.set_archived(isolated,body.get("id"),body.get("archived") is True)
+                else:
+                    return "Unknown save action."
+            except (ValueError,OSError,TypeError) as err:
+                return str(err)
+        return "Vodka save operation complete."
+
+    def _vodka_set(self, **changes):
+        with self.lock:
+            self.vodka_update.update(changes)
+        self._send("state",None)
+
+    def vodka_check(self):
+        with self.lock:
+            if not core.WINDOWS or not self.can_run:
+                return "Vodka updates require Windows and a live launcher."
+            if self._bg_busy("vodka"):
+                return "A Vodka update task is already running."
+            self._vodka_set(status="checking",message="Checking official Vodka releases…")
+            self._bg_start("vodka",lambda:self._vodka_task("check"))
+        return ""
+
+    def vodka_download(self):
+        with self.lock:
+            if not core.WINDOWS or not self.can_run or self.running() or self._starting or self._bg_busy("vodka") or self._bg_busy("update"):
+                return "Vodka download requires an idle Windows launcher."
+            if self.vodka_update["status"]!="available":
+                return "Check for a Vodka update first."
+            self._vodka_set(status="downloading",message="Downloading and verifying Vodka…")
+            self._bg_start("vodka",lambda:self._vodka_task("download"))
+        return ""
+
+    def vodka_install(self):
+        with self.lock:
+            if not core.WINDOWS or not self.can_run or self.running() or self._starting or self._bg_busy("vodka") or self._bg_busy("update"):
+                return "Stop the game before installing Vodka."
+            if self.vodka_update["status"]!="downloaded" or not self._vodka_asset or not self._vodka_zip:
+                return "Download and verify Vodka first."
+            self._vodka_set(status="installing",message="Installing Vodka into a separate version folder…")
+            self._bg_start("vodka",lambda:self._vodka_task("install"))
+        return ""
+
+    def vodka_dependencies(self):
+        with self.lock:
+            if not self.can_run or self.running() or self._starting or self._bg_busy("vodka") or self._bg_busy("update"):
+                return "Dependency setup requires an idle launcher."
+            try:
+                argv,folder=core.vodka_dependency_command(self.settings(),self.settings_path)
+            except ValueError as err:
+                return str(err)
+            release = dict(self.vodka_update)
+            self._vodka_set(status="dependencies",message="Installing the required Direct3D runtime…")
+            self._bg_start("vodka",lambda:self._vodka_task("dependencies", (argv, folder, release)))
+        return ""
+
+    def _vodka_task(self, action, prepared=None):
+        try:
+            if action=="check":
+                info=core.vodka_latest()
+                cfg=core.vodka_config(self.settings_path)
+                self._vodka_asset=info
+                self._vodka_zip=""
+                available=not os.path.isfile(os.path.join(cfg["folder"],"vodka.exe")) or not cfg["tag"] or core.version_newer(info["tag"],cfg["tag"])
+                self._vodka_set(status="available" if available else "uptodate",latest=info["tag"],asset_size=info["size"],notes=core.parse_notes(info["body"]),message=("Vodka "+info["tag"]+" is available." if available else "Vodka is up to date."))
+            elif action=="download":
+                info=self._vodka_asset
+                if not info:
+                    raise ValueError("Check releases first.")
+                folder=os.path.join(core.vodka_root(self.settings_path),"downloads",info["tag"])
+                self._vodka_zip=core.download_update(info,folder,self.say)
+                self._vodka_set(status="downloaded",message="Vodka ZIP verified. Review installation.")
+            elif action=="dependencies":
+                argv, folder, release = prepared
+                result=subprocess.run(argv,cwd=folder,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=240,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+                if result.stdout:
+                    for line in result.stdout.decode("utf-8",errors="replace").splitlines()[-100:]:
+                        self.say(line)
+                if result.returncode or not os.path.isfile(os.path.join(folder,"D3D12","D3D12Core.dll")):
+                    raise ValueError("Direct3D setup failed. See Activity, or use Vodka's official launcher.")
+                # Installing a dependency is not a release check. Keep any verified package.
+                self._vodka_set(**release)
+                self.say("Required Direct3D runtime installed.")
+            elif action=="install":
+                dest=core.vodka_install_verified(self._vodka_asset,self._vodka_zip,self.settings(),self.settings_path)
+                self._vodka_set(status="uptodate",message="Vodka installed. Install the required Direct3D runtime before playing.")
+                self.say("Installed Vodka in "+dest)
+        except Exception as err:
+            self._vodka_set(status="error",message=str(err))
+            self.say("Vodka: "+str(err))
 
     # ---- background jobs (one registry: start-if-idle, always clear + broadcast when done)
 
@@ -456,8 +759,8 @@ class Launcher:
 
     def gpu(self, force: bool = False) -> dict:
         """The cached GPU probe (re-asked at most once a minute; the probe spawns two short commands)."""
-        if force or not self._gpu_cache or time.monotonic() - self._gpu_at > 60:
-            with self.lock:
+        with self._gpu_lock:
+            if force or not self._gpu_cache or time.monotonic() - self._gpu_at > 60:
                 self._gpu_cache = core.gpu_info(self.settings()["larp_dir"])
                 self._gpu_at = time.monotonic()
         return self._gpu_cache
@@ -471,8 +774,8 @@ class Launcher:
 
     def linux(self, force: bool = False) -> dict:
         """The cached Linux probe (re-asked at most once a minute; it walks a few folders)."""
-        if force or not self._linux_cache or time.monotonic() - self._linux_at > 60:
-            with self.lock:
+        with self._linux_lock:
+            if force or not self._linux_cache or time.monotonic() - self._linux_at > 60:
                 self._linux_cache = core.linux_setup_info(self.settings())
                 self._linux_at = time.monotonic()
         return self._linux_cache
@@ -597,12 +900,14 @@ class Launcher:
             return "Preview: optimize would adjust the profile, frame rate and texture memory for your card."
         settings = self.settings()
         core.save_snapshot(settings)
-        plan = core.optimize_plan(gpu["vram_mb"])
+        plan = core.optimize_plan(gpu["vram_mb"], gpu.get("vendor", "") or "nvidia")
         settings.update(plan)
         core.save_settings(settings, self.settings_path)
         profile = "Series X" if plan["profile"] == "x" else "Series S"
         budget = "game-decided textures" if plan["stream_auto"] else f"textures capped at {plan['stream_mb']} MB"
-        self.say(f"Optimized for {gpu['name']} ({gpu['vram_mb']} MiB): {profile}, {plan['frame_rate']} fps cap, {budget}. "
+        pic = (f"{plan['upscaler'].upper()} {plan['upscaler_scale'] or 'auto'}, "
+               f"frame gen {plan['frame_generation']}" if plan.get("upscaler") else "picture left on auto")
+        self.say(f"Optimized for {gpu['name']} ({gpu['vram_mb']} MiB): {profile}, {plan['frame_rate']} fps cap, {budget}, {pic}. "
                  "Previous settings saved — Reset can restore them.")
         return ""
 
@@ -627,49 +932,82 @@ class Launcher:
 
     # ---- profiles (each with its own saves folder)
 
-    def create_profile(self, name: object) -> str:
+    def create_profile(self, name: object, runtime="cnf") -> str:
+        if self.running() or self._starting:
+            return "The game is running. Stop it before creating a profile."
         if not isinstance(name, str):
             return "Give the profile a name first."
         try:
             settings = core.add_profile(self.settings(), name)
         except ValueError as err:
             return str(err)
-        os.makedirs(core.data_dir(settings), exist_ok=True)
-        core.save_settings(settings, self.settings_path)
+        try:
+            target=core.vodka_data_settings(settings,self.settings_path) if runtime=="vodka" else settings
+            os.makedirs(core.data_dir(target),exist_ok=True)
+        except (ValueError,OSError) as err:
+            return str(err)
+        core.save_settings(settings,self.settings_path,write_runtime=False)
         self.say(f"Profile “{settings['profiles'][-1]['name']}” created and active. Its saves start fresh.")
         return ""
 
     def switch_profile(self, profile_id: object) -> str:
         if not isinstance(profile_id, str):
             return "That profile is not here."
-        if self.running():
+        if self.running() or self._starting:
             return "The game is running. Stop it before switching profiles."
         try:
             settings = core.switch_profile(self.settings(), profile_id)
         except ValueError as err:
             return str(err)
-        core.save_settings(settings, self.settings_path)
+        core.save_settings(settings,self.settings_path,write_runtime=False)
         name = next(p["name"] for p in settings["profiles"] if p["id"] == profile_id)
         self.say(f"Active profile: {name}. It takes effect at the next launch.")
+        return ""
+
+    def rename_profile(self, profile_id: object, name: object) -> str:
+        if not isinstance(profile_id, str) or not isinstance(name, str):
+            return "Give the profile a name first."
+        try:
+            settings = core.rename_profile(self.settings(), profile_id, name)
+        except ValueError as err:
+            return str(err)
+        core.save_settings(settings,self.settings_path,write_runtime=False)
+        clean = next(p["name"] for p in settings["profiles"] if p["id"] == profile_id)
+        self.say(f"Profile renamed to “{clean}”.")
         return ""
 
     def delete_profile(self, profile_id: object) -> str:
         if not isinstance(profile_id, str):
             return "That profile is not here."
-        if self.running():
+        if self.running() or self._starting:
             return "The game is running. Stop it before deleting a profile."
         try:
             settings, doomed = core.remove_profile(self.settings(), profile_id)
         except ValueError as err:
             return str(err)
         # Only ever delete the folder this launcher created for that profile, inside the Larp folder.
-        root = os.path.abspath(os.path.join(settings["larp_dir"], "profiles", profile_id))
+        # Assert the target's parent really is <larp>/profiles: deriving both sides of the
+        # comparison from profile_id itself would make the check pass for any traversal id.
+        profiles_root = os.path.abspath(os.path.join(settings["larp_dir"], "profiles"))
+        root = os.path.abspath(os.path.join(profiles_root, profile_id))
         target = os.path.abspath(doomed)
-        if os.path.commonpath([root, target]) != root:
+        if os.path.dirname(root) != profiles_root or os.path.dirname(target) != root:
             return "Refusing: that folder is outside the profiles folder."
+        if core.WINDOWS and os.path.isdir(os.path.join(core.vodka_root(self.settings_path),"userdata")):
+            try:
+                isolated=core.vodka_data_settings({**settings,"active_profile":profile_id},self.settings_path)
+                if os.path.exists(core.data_dir(isolated)) or core.list_snapshots(isolated):
+                    return "This shared profile has Vodka data or backups. Removing it is disabled to protect them."
+            except ValueError as err:
+                return str(err)
         if os.path.isdir(root):
+            try:
+                if getattr(self,"can_run",False):
+                    core.safety_backup({**settings,"active_profile":profile_id},self.settings_path,"cnf","delete")
+            except (ValueError,OSError) as err:
+                return "Profile deletion cancelled: safety backup failed. "+str(err)
             shutil.rmtree(root, ignore_errors=True)
-        core.save_settings(settings, self.settings_path)
+        core.save_settings(settings,self.settings_path,write_runtime=False)
         self.say(f"Profile deleted, with its saves folder ({root}).")
         return ""
 
@@ -688,10 +1026,12 @@ class Launcher:
             self.say(f"Update: something went wrong ({err}).")
 
     def check_updates(self, force: bool = False) -> str:
+        self.check_self_update(force=force)
         if self._bg_busy("update"):
             return ""
         if not force and self.update["status"] in ("available", "uptodate", "downloaded") \
-                and time.monotonic() - self._update_checked_at < 3600:
+                and time.monotonic() - self._update_checked_at < 3600 \
+                and not self._cnf_build_changed(self.update, self.version(self.settings())):
             return ""
         self._update_set(status="checking", message="Checking for updates...")
         self._bg_start("update", lambda: self._update_run(self._check_thread))
@@ -699,7 +1039,8 @@ class Launcher:
 
     def _check_thread(self) -> None:
         settings = self.settings()
-        installed = core.larp_version(settings["larp_dir"]) or "unknown"
+        detected = core.larp_version(settings["larp_dir"])
+        installed = detected or "not detected"
         try:
             info = core.check_latest()
         except ValueError as err:
@@ -712,18 +1053,65 @@ class Launcher:
             self._update_set(status="available", latest=info["tag"], installed=installed,
                              asset_name=info["asset_name"], asset_size=info["size"], path="",
                              notes=core.parse_notes(info.get("body", "")),
-                             message=f"larp {info['tag']} is available — you have {installed}.")
+                             message=(f"larp {info['tag']} is available — you have {detected}."
+                                      if detected else
+                                      f"larp {info['tag']} is available — your installed version couldn't be detected."))
             self.say(f"Update available: larp {info['tag']} (you have {installed}).")
         else:
             self._update_set(status="uptodate", latest=info["tag"], installed=installed, path="", notes=None,
                              message=f"You're up to date (larp {installed}).")
             self.say(f"Update check: you're up to date (larp {installed}).")
 
+    def _self_set(self, **changes) -> None:
+        with self.lock:
+            self.self_update.update(changes)
+        self._send("state", None)
+
+    def _self_update_run(self, target) -> None:
+        try:
+            target()
+        except Exception as err:  # the thread's own errors land on the page, never in a traceback
+            self._self_set(status="error", message=f"Something went wrong: {err}")
+            self.say(f"Launcher update check: something went wrong ({err}).")
+
+    def check_self_update(self, force: bool = False) -> str:
+        """Checks GitHub for a newer CNF Launcher release (startup + manual check)."""
+        if self._bg_busy("selfupdate"):
+            return ""
+        if not force and self.self_update["status"] in ("available", "uptodate") \
+                and time.monotonic() - self._self_checked_at < 3600:
+            return ""
+        self._self_set(status="checking", message="Checking for a new CNF Launcher version...")
+        self._bg_start("selfupdate", lambda: self._self_update_run(self._self_check_thread))
+        return ""
+
+    def _self_check_thread(self) -> None:
+        try:
+            info = core.check_self_update()
+        except ValueError as err:
+            self._self_set(status="error", latest="",
+                           message=f"Couldn't check for launcher updates. {err}")
+            self.say(f"Launcher update check failed: {err}")
+            return
+        self._self_checked_at = time.monotonic()
+        if info["available"]:
+            self._self_set(status="available", latest=info["tag"], current=info["current"],
+                           url=info["page_url"], asset_name=info["asset_name"],
+                           message=f"CNF Launcher {info['tag']} is available — you have v{info['current']}.")
+            self.say(f"Launcher update available: CNF Launcher {info['tag']} (you have v{info['current']}).")
+        else:
+            self._self_set(status="uptodate", latest=info["tag"], current=info["current"], url="",
+                           asset_name="",
+                           message=f"You're up to date (CNF Launcher v{info['current']}).")
+            self.say(f"Launcher update check: you're up to date (CNF Launcher v{info['current']}).")
+
     def download_update(self) -> str:
         if self._bg_busy("update"):
             return "An update step is already running."
         if self.update["status"] != "available":
             return "No update is waiting to download. Check for updates first."
+        if self._cnf_build_changed(self.update, self.version(self.settings())):
+            return "The CNF build changed. Check for updates again."
         if not self.can_run:
             return "Preview: the update would download and verify here."
         self._update_set(status="downloading", message="Downloading the update...")
@@ -745,15 +1133,20 @@ class Launcher:
             self.say(f"Update download failed: {err}")
             return
         self._update_set(status="downloaded", latest=info["tag"], path=path,
+                         asset_name=info["asset_name"], asset_size=info["size"], notes=core.parse_notes(info.get("body", "")),
                          message=f"larp {info['tag']} downloaded and verified. Ready to install.")
 
     def install_update(self) -> str:
+        if self._bg_busy("vodka"):
+            return "Wait for the Vodka update task to finish."
         if self._bg_busy("update"):
             return "An update step is already running."
-        if self.running():
+        if self.running() or self._starting:
             return "The game is running. Stop it before installing an update."
         if self.update["status"] != "downloaded" or not self.update.get("path"):
             return "Download and verify the update first."
+        if self._cnf_build_changed(self.update, self.version(self.settings())):
+            return "The CNF build changed. Check for updates again."
         if not self.can_run:
             return "Preview: the update would install here (your settings are backed up first)."
         self._update_set(status="installing", message="Installing the update...")
@@ -762,7 +1155,13 @@ class Launcher:
 
     def _install_thread(self) -> None:
         settings = self.settings()
+        if self._cnf_build_changed(self.update, self.version(settings)):
+            self._update_set(status="error", message="The CNF build changed. Check for updates again.")
+            return
         try:
+            if self.can_run:
+                for p in settings["profiles"]:
+                    core.safety_backup({**settings,"active_profile":p["id"]},self.settings_path,"cnf","update")
             core.install_update(self.update["path"], settings["larp_dir"], self.say)
         except Exception as err:
             self._update_set(status="error", message=f"The install failed: {err}")
@@ -904,7 +1303,7 @@ class Launcher:
         with open(path, "wb") as f:
             f.write(raw)
         settings["avatar"] = path
-        core.save_settings(settings, self.settings_path)
+        core.save_settings(settings,self.settings_path,write_runtime=False)
         name = next(p["name"] for p in settings["profiles"] if p["id"] == settings["active_profile"])
         self.say(f"Profile picture updated for {name}.")
         return ""
@@ -922,7 +1321,7 @@ class Launcher:
         return ""
 
     def backup_saves(self) -> str:
-        if self.running():
+        if self.running() or self._starting:
             return "The game is running. Stop it before backing up saves."
         try:
             dest = core.snapshot_save(self.settings(), kind="manual")
@@ -931,13 +1330,18 @@ class Launcher:
         self.say(f"Saves backed up to {dest}.")
         return "Saves backed up."
 
-    def restore_save(self, snap_id: object) -> str:
-        if self.running():
+    def restore_save(self, snap_id: object, expected_profile_id: object = None) -> str:
+        if self.running() or self._starting:
             return "The game is running. Stop it before restoring saves."
         if not isinstance(snap_id, str):
             return "That backup is not here."
         try:
-            keep = core.restore_snapshot(self.settings(), snap_id)
+            settings = self.settings()
+            if expected_profile_id is not None and expected_profile_id != settings["active_profile"]:
+                return "The active profile changed. Reopen the save list before restoring."
+            core.sync_guard_recovery(settings,self.settings_path,"cnf")
+            if self.can_run:core.safety_backup(settings,self.settings_path,"cnf","restore")
+            keep = core.restore_snapshot(settings, snap_id)
         except ValueError as err:
             return str(err)
         except Exception as err:
@@ -949,8 +1353,13 @@ class Launcher:
 
     def folder_of(self, what: str) -> str | None:
         settings = self.settings()
+        if what == "vodka-logs" and core.WINDOWS:
+            try:
+                return core.logs_dir(core.vodka_data_settings(settings, self.settings_path))
+            except ValueError:
+                return None
         return {"logs": core.logs_dir(settings), "game": settings["game_dir"],
-                "larp": settings["larp_dir"], "settings": core.config_dir()}.get(what)
+                "larp": settings["larp_dir"], "settings": core.config_dir(), "safety-backups":core.safety_root(self.settings_path)}.get(what)
 
     def open_folder(self, what: str) -> str:
         path = self.folder_of(what)
@@ -959,6 +1368,7 @@ class Launcher:
         if not self.can_run:
             return f"Preview: this would open {path}"
         try:
+            if what=="safety-backups":os.makedirs(path,exist_ok=True)
             core.open_folder(path)
         except OSError as err:
             return f"Could not open {path}: {err}"
@@ -967,7 +1377,7 @@ class Launcher:
     def browse(self, key: object) -> tuple[str, str]:
         """A folder picker for one of the folder settings, or a file picker for the background picture.
         Returns (message, chosen path)."""
-        if key not in ("game_dir", "larp_dir", "background", "avatar", "proton_dir"):
+        if key not in ("game_dir", "larp_dir", "background", "avatar", "proton_dir", "vodka_dir"):
             return "That is not a folder setting.", ""
         if not self.can_run:
             if core.WINDOWS:
@@ -981,7 +1391,7 @@ class Launcher:
         code = ("import sys, tkinter, tkinter.filedialog as f\n"
                 "r = tkinter.Tk(); r.withdraw(); r.attributes('-topmost', True)\n"
                 f"sys.stdout.buffer.write(({ask} or '').encode('utf-8'))\n")
-        start = self.settings()[key]
+        start = core.vodka_config(self.settings_path)["folder"] if key=="vodka_dir" else self.settings()[key]
         folder = os.path.dirname(start) if key == "background" else start
         try:    # a process of its own: Tk wants the main thread, and this is a request thread
             done = subprocess.run([sys.executable, "-I", "-c", code, folder if os.path.isdir(folder) else ""],
@@ -1026,7 +1436,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def _has_cookie(self) -> bool:
         for part in self.headers.get("Cookie", "").split(";"):
             name, _eq, value = part.strip().partition("=")
-            if name == "cnf" and hmac.compare_digest(value, self.token):
+            if name == f"cnf-{self.server.server_port}" and hmac.compare_digest(value, self.token):
                 return True
         return False
 
@@ -1055,7 +1465,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         body = text.replace('<meta name="cnf-token" content="">',
                             f'<meta name="cnf-token" content="{self.token}">', 1).encode("utf-8")
         self._head(200, "text/html; charset=utf-8", len(body), {
-            "Set-Cookie": f"cnf={self.token}; HttpOnly; SameSite=Strict; Path=/",
+            "Set-Cookie": f"cnf-{self.server.server_port}={self.token}; HttpOnly; SameSite=Strict; Path=/",
             "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
                                        "img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
         })
@@ -1143,8 +1553,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     self.wfile.flush()
                     continue
                 if event == "log":
-                    self._emit("log", data)
-                else:
+                    lines = list(data)  # do not mutate the list shared with other listeners
+                    while len(lines) < 128:
+                        try:
+                            event, data = q.get_nowait()
+                        except queue.Empty:
+                            break
+                        if event != "log":
+                            break
+                        lines.extend(data)
+                    self._emit("log", lines)
+                if event != "log":
                     self._emit("state", launcher.state(with_log=False))
         except (OSError, ValueError):
             pass    # the page went away
@@ -1212,7 +1631,48 @@ class Handler(http.server.BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         message = ""
         if path == "/api/settings":
-            core.save_settings(body, launcher.settings_path)
+            current = launcher.settings()
+            if any(key in body and body[key] != current[key] for key in ("profiles", "active_profile")):
+                self._refuse(409, "Profiles changed in another window. Reload before saving settings.")
+                return
+            core.save_settings({**current, **body}, launcher.settings_path)
+        elif path == "/api/save-sync":
+            if body.get("action")=="inspect":
+                with launcher.lock:
+                    message=launcher.save_sync_action(body)
+                    report=None
+                    if not message:
+                        try:report=core.sync_inspect(launcher.settings(),launcher.settings_path)
+                        except (ValueError,OSError) as err:message=str(err)
+                self._json(200,{"message":message,"sync":report,"state":launcher.state()})
+                return
+            message=launcher.save_sync_action(body)
+        elif path == "/api/runtime-select":
+            message = launcher.select_runtime(body.get("runtime"))
+        elif path == "/api/shared-settings":
+            message = launcher.shared_settings(body)
+        elif path == "/api/vodka-browse":
+            key=body.get("key")
+            if key not in ("game_dir","vodka_dir","background","avatar"):
+                self._refuse(400,"Not a shared folder setting.")
+                return
+            message,chosen=launcher.browse(key)
+            if chosen:
+                message=launcher.vodka_configure({"folder":chosen}) if key=="vodka_dir" else launcher.shared_settings({key:chosen})
+        elif path == "/api/vodka-config":
+            message = launcher.vodka_configure(body)
+        elif path == "/api/vodka-play":
+            message = launcher.vodka_play()
+        elif path == "/api/vodka-check":
+            message = launcher.vodka_check()
+        elif path == "/api/vodka-download":
+            message = launcher.vodka_download()
+        elif path == "/api/vodka-install":
+            message = launcher.vodka_install()
+        elif path == "/api/vodka-dependencies":
+            message = launcher.vodka_dependencies()
+        elif path == "/api/vodka-save":
+            message = launcher.vodka_save_action(body.get("action"),body)
         elif path == "/api/play":
             message = launcher.play()
         elif path == "/api/stop":
@@ -1225,6 +1685,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 settings = launcher.settings()
                 settings[body["key"]] = chosen
                 core.save_settings(settings, launcher.settings_path)
+        elif path == "/api/launcher-check":
+            message = (launcher.check_self_update(force=True) if launcher.can_run
+                       else "Preview: no releases checked.")
         elif path == "/api/update-check":
             message = launcher.check_updates(force=body.get("force") is True)
         elif path == "/api/update-download":
@@ -1238,9 +1701,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path == "/api/reset":
             message = launcher.reset_settings(str(body.get("mode", "defaults")))
         elif path == "/api/profile-create":
-            message = launcher.create_profile(body.get("name"))
+            message = launcher.create_profile(body.get("name"),body.get("runtime","cnf"))
         elif path == "/api/profile-switch":
             message = launcher.switch_profile(body.get("id"))
+        elif path == "/api/profile-rename":
+            message = launcher.rename_profile(body.get("id"), body.get("name"))
         elif path == "/api/profile-delete":
             message = launcher.delete_profile(body.get("id"))
         elif path == "/api/find-game":
@@ -1259,12 +1724,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
             message = launcher.clear_cache()
         elif path == "/api/avatar-upload":
             message = launcher.upload_avatar(body.get("data"))
-        elif path == "/api/backup-saves":
-            message = launcher.backup_saves()
-        elif path == "/api/restore-save":
-            message = launcher.restore_save(body.get("id"))
-        elif path == "/api/archive-save":
-            message = launcher.archive_save(body.get("id"), body.get("archived"))
+        elif path in ("/api/backup-saves", "/api/restore-save", "/api/archive-save"):
+            with launcher.lock:
+                expected = body.get("profile_id")
+                if expected is not None and expected != launcher.settings()["active_profile"]:
+                    self._refuse(409, "The active profile changed. Reopen the save list.")
+                    return
+                if not launcher.can_run:
+                    message = "Preview: no saves changed."
+                elif path == "/api/backup-saves":
+                    message = launcher.backup_saves()
+                elif path == "/api/restore-save":
+                    message = launcher.restore_save(body.get("id"), expected)
+                else:
+                    message = launcher.archive_save(body.get("id"), body.get("archived"))
         else:
             self._refuse(404, "Nothing here.")
             return
@@ -1275,6 +1748,55 @@ class Handler(http.server.BaseHTTPRequestHandler):
 class Server(http.server.ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = False
+
+
+def _focus_launcher_window() -> bool:
+    """Brings the launcher's browser window back to the front (restoring it if minimized).
+
+    Best-effort and silent: when the game closes the user is usually looking at the
+    desktop, so the launcher surfacing itself is the cue that the session ended.
+    """
+    try:
+        if core.WINDOWS:
+            return _focus_window_windows()
+        if sys.platform == "darwin":
+            return False
+        for args in (["wmctrl", "-a", "CNF Launcher"],
+                     ["xdotool", "search", "--name", "CNF Launcher", "windowactivate"]):
+            if shutil.which(args[0]):
+                return subprocess.run(args, timeout=5, capture_output=True).returncode == 0
+    except Exception:
+        pass
+    return False
+
+
+def _focus_window_windows() -> bool:
+    import ctypes
+    user32 = ctypes.windll.user32
+    WNDENUMPROC = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    user32.EnumWindows.argtypes = [WNDENUMPROC, ctypes.c_void_p]
+    user32.EnumWindows.restype = ctypes.c_bool
+    user32.GetWindowTextW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_int]
+    user32.IsWindowVisible.argtypes = [ctypes.c_void_p]
+    found = []
+
+    def cb(hwnd, _lparam):
+        if not user32.IsWindowVisible(hwnd):
+            return True
+        buf = ctypes.create_unicode_buffer(512)
+        user32.GetWindowTextW(hwnd, buf, 512)
+        if "CNF Launcher" in buf.value:
+            found.append(hwnd)
+        return True
+
+    user32.EnumWindows(WNDENUMPROC(cb), 0)
+    if not found:
+        return False
+    hwnd = found[0]
+    user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+    user32.BringWindowToTop(hwnd)
+    user32.SetForegroundWindow(hwnd)
+    return user32.GetForegroundWindow() == hwnd
 
 
 def _window_size() -> tuple[int, int]:

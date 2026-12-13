@@ -95,22 +95,25 @@ main[data-tone="dark"] .top nav a { color: rgba(255, 255, 255, .62); }
 main[data-tone="dark"] .top nav a:hover, main[data-tone="dark"] .top nav a[aria-current="page"] { color: #fff; }
 .avatar { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1px solid #34343a; padding: 0; cursor: pointer; overflow: hidden; background: var(--panel-2); }
 .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.scroll { position: absolute; inset: 124px 0 0 0; overflow-y: auto; z-index: 2; scrollbar-color: #3a3a40 transparent; }
-.sample { position: absolute; left: var(--pad); top: 46px; z-index: 3; padding: 6px 11px; border-radius: 5px; font-size: 12px; background: rgba(11, 11, 13, .82); color: var(--warn); }
+.scroll { position: absolute; inset: 124px 0 0 0; overflow-y: auto; z-index: 2; scrollbar-color: #3a3a40 transparent; scrollbar-gutter: stable; }
+.sample { position: absolute; left: var(--pad); top: 46px; max-width: calc(100vw - var(--pad) - 76px); z-index: 3; padding: 6px 11px; border-radius: 5px; font-size: 12px; background: rgba(11, 11, 13, .82); color: var(--warn); }
 
 /* ---- Play ---- */
-#page-play { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 12px; padding: 40px 0 70px var(--pad); align-items: start; }
-.title { display: grid; justify-items: start; gap: 4px; min-width: 0; }
-.biglogo { width: 236px; height: 150px; object-fit: contain; object-position: left center; filter: drop-shadow(0 5px 12px rgba(20, 6, 30, .4)); margin-left: -6px; }
+#page-play { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 12px; padding: 40px var(--pad) 118px; align-items: stretch; }
+.play-cards { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; min-width: 0; align-self: start; position: sticky; top: 40px; }
+.title { display: grid; justify-items: stretch; gap: 4px; min-width: 0; }
+.biglogo { width: 236px; height: 150px; object-fit: contain; object-position: left center; filter: drop-shadow(0 5px 12px rgba(20, 6, 30, .4)); }
 .wordmark { margin: -6px 0 0; font: 900 50px/1 var(--font-heavy); letter-spacing: .015em; text-transform: uppercase; color: #fff;
             text-shadow: 3px 0 #0b0b0d, -3px 0 #0b0b0d, 0 3px #0b0b0d, 0 -3px #0b0b0d, 2px 2px #0b0b0d, -2px 2px #0b0b0d, 2px -2px #0b0b0d, -2px -2px #0b0b0d,
                          0 7px 0 #0b0b0d, 0 12px 22px rgba(20, 6, 30, .35); }
-.title .sub { margin: 4px 0 0 2px; color: #fff; font-weight: 600; font-size: 14.5px; text-shadow: 0 1px 3px rgba(20, 6, 30, .55); }
-.cta { display: flex; gap: 12px; margin: 22px 0 0 -8px; padding: 4px; position: relative; }
+.title .sub { margin: 4px 0 0; color: #fff; font-weight: 600; font-size: 14.5px; text-shadow: 0 1px 3px rgba(20, 6, 30, .55); }
+.cta { display: flex; gap: 12px; margin: 22px 0 0; padding: 0; width: 100%; position: relative; }
 .play, .kebab { height: 60px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, .62); cursor: pointer; color: #0b0b0d;
                 background: linear-gradient(180deg, #fcfcfc 0%, #e6e6e6 46%, #c9c9c9 100%);
                 box-shadow: 0 0 0 4px rgba(255, 255, 255, .62), 0 8px 20px rgba(20, 6, 30, .38), inset 0 1px 0 #fff; }
-.play { min-width: 204px; padding: 0 28px; font: 800 19px/1 var(--font); letter-spacing: .13em; text-transform: uppercase; white-space: nowrap; }
+.play { flex: 1; min-width: 0; padding: 0 28px; font: 800 19px/1 var(--font); letter-spacing: .13em; text-transform: uppercase; white-space: nowrap;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #fff; border-color: rgba(0,0,0,.35);
+        box-shadow: 0 0 0 4px rgba(250, 87, 118, .28), 0 8px 20px rgba(20, 6, 30, .38), inset 0 1px 0 rgba(255,255,255,.35); }
 .kebab { width: 44px; padding: 0; display: grid; place-items: center; }
 .kebab i { width: 5px; height: 5px; border-radius: 50%; background: #0b0b0d; box-shadow: 0 -9px #0b0b0d, 0 9px #0b0b0d; }
 .inputbtn { width: 52px; padding: 0; display: grid; place-items: center; height: 60px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, .62); cursor: pointer; color: #0b0b0d;
@@ -119,9 +122,10 @@ main[data-tone="dark"] .top nav a:hover, main[data-tone="dark"] .top nav a[aria-
 .inputbtn:hover { background: linear-gradient(180deg, #fff 0%, #f1f1f1 46%, #d8d8d8 100%); }
 .inputbtn:active { transform: translateY(1px); }
 .inputbtn .ic { width: 27px; height: 27px; }
-.play:hover, .kebab:hover { background: linear-gradient(180deg, #fff 0%, #f1f1f1 46%, #d8d8d8 100%); }
+.play:hover { background: linear-gradient(90deg, #ff6b8a, var(--accent-2)); }
+.kebab:hover { background: linear-gradient(180deg, #fff 0%, #f1f1f1 46%, #d8d8d8 100%); }
 .play:active, .kebab:active { transform: translateY(1px); }
-.play.is-stop { color: #b3261e; }
+.play.is-stop { color: #ff8a80; background: linear-gradient(180deg, #3a3a40 0%, #26262b 100%); box-shadow: 0 0 0 4px rgba(255,255,255,.12), 0 8px 20px rgba(20, 6, 30, .38); }
 .menu { position: absolute; left: calc(100% + 10px); bottom: 4px; z-index: 5; width: 270px; padding: 6px; border-radius: 8px; background: #111113; border: 1px solid #34343a;
         box-shadow: 0 18px 40px rgba(0, 0, 0, .55); display: grid; }
 .menu button { text-align: left; background: none; border: 0; border-radius: 5px; padding: 7px 12px; cursor: pointer; font-size: 13.5px; }
@@ -132,7 +136,7 @@ main[data-tone="dark"] .top nav a:hover, main[data-tone="dark"] .top nav a[aria-
 .menu .setup[aria-checked="true"]::before { content: "\2713"; }
 .menu .setup b { font-weight: 600; }
 .menu hr { border: 0; border-top: 1px solid #34343a; margin: 6px 4px; }
-.status { margin: 16px 0 0 -4px; max-width: 300px; padding: 8px 12px; border-radius: 6px; background: rgba(11, 11, 13, .8); font-size: 12.5px; line-height: 1.4; display: grid; gap: 6px; }
+.status { margin: 16px 0 0; width: 100%; padding: 8px 12px; border-radius: 6px; background: rgba(11, 11, 13, .8); font-size: 12.5px; line-height: 1.4; display: grid; gap: 6px; }
 .status b { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
 .status b::before { content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none; background: #6fdc8c; }
 .status[data-tone="todo"] b::before, .status[data-tone="run"] b::before { background: var(--warn); }
@@ -142,24 +146,26 @@ main[data-tone="dark"] .top nav a:hover, main[data-tone="dark"] .top nav a[aria-
 .status a { color: var(--warn); overflow-wrap: anywhere; }
 .status .row { display: flex; gap: 8px; }
 @keyframes pulse { 50% { opacity: .3; } }
-.setupcard { background: rgba(11, 11, 13, .85); border: 1px solid rgba(255, 255, 255, .09); border-radius: 8px; padding: 14px 18px 8px; width: min(560px, 100%); margin-top: 10px; grid-column: 2; justify-self: center; }
+.setupcard { background: rgba(11, 11, 13, .85); border: 1px solid rgba(255, 255, 255, .09); border-radius: 8px; padding: 14px 18px 8px; width: min(560px, 100%); }
 .setupcard .rows { border-bottom: 0; }
 .setupcard .rows > li { border-top-color: rgba(255, 255, 255, .12); }
 .setupcard .row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .cand { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
 .cand .mono { overflow-wrap: anywhere; font-size: 12px; color: #dcdce0; }
-#updatecard { border-color: rgba(255, 193, 90, .5); }
-#updatecard p { margin: 8px 0 0; color: #dcdce0; }
-#updatecard .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+#updatecard, #selfupdatecard { border-color: rgba(255, 193, 90, .5); }
+#updatecard p, #selfupdatecard p { margin: 8px 0 0; color: #dcdce0; }
+#updatecard .row, #selfupdatecard .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 #gpucard p, #linuxcard p { margin: 8px 0 0; color: #dcdce0; }
 #linuxcard code { display: block; padding: 8px; background: #101012; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; word-break: break-all; }
 #gpucard .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .optblock { grid-column: 1; background: rgba(11, 11, 13, .78); border: 1px solid rgba(255, 255, 255, .09); border-radius: 10px; padding: 16px 20px 18px; }
+#profile-rows, #snapshot-rows { margin-top: 12px; }
+#saves-current { margin-bottom: 12px; }
 .profile-new { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .profile-new input { flex: 1 1 220px; min-width: 0; background: var(--panel); border: 1px solid #3a3a40; border-radius: 5px; padding: 8px 10px; }
-#profile-confirm { margin-top: 12px; }
-#profile-confirm p { margin: 0; color: #dcdce0; max-width: 72ch; }
-#profile-confirm .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.rowconfirm { flex: 1 1 100%; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.rowconfirm p { margin: 0; color: #dcdce0; max-width: 72ch; }
+.rowconfirm .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 #save-confirm { margin-top: 12px; }
 #save-confirm p { margin: 0; color: #dcdce0; max-width: 72ch; }
 #save-confirm .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
@@ -195,13 +201,21 @@ main[data-tone="dark"] .top nav a:hover, main[data-tone="dark"] .top nav a[aria-
 .crop-zoom { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--muted); font-size: 12.5px; }
 .crop-zoom input { flex: 1; accent-color: var(--accent); }
 .optimize-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.optimize-block { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 28px; align-items: start; }
+.optimize-block h2 { grid-column: 1 / -1; }
+.optimize-block .optimize-row { grid-column: 2; grid-row: 2; flex-direction: column; align-items: stretch; }
+.optimize-block .opt-note { grid-column: 1; grid-row: 2; margin-top: 6px; max-width: none; }
+.optimize-block #opt-confirm { grid-column: 1 / -1; }
+#about-btn { margin-left: -14px; text-decoration: underline; text-underline-offset: 3px; }
+#about-btn::after { content: " \203A"; text-decoration: none; }
+#profile-rows .btn.quiet { margin-right: -14px; }
 .opt-note { color: var(--muted); font-size: 12.5px; line-height: 1.45; max-width: 72ch; margin: 10px 0 0; }
 #opt-confirm { margin-top: 14px; }
 #opt-confirm p { margin: 0; color: #dcdce0; max-width: 72ch; }
 #opt-confirm .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 
 /* ---- the log, a drawer along the bottom ---- */
-.logchip { position: absolute; left: 20px; bottom: 16px; z-index: 4; max-width: min(560px, calc(100% - 40px)); display: flex; align-items: center; gap: 10px; padding: 7px 12px;
+.logchip { position: absolute; left: var(--pad); bottom: 16px; z-index: 4; max-width: min(560px, calc(100% - 40px)); display: flex; align-items: center; gap: 10px; padding: 7px 12px;
            border: 0; border-radius: 6px; background: rgba(11, 11, 13, .84); cursor: pointer; font-size: 12px; }
 .logchip b { font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: 11px; }
 .logchip span { color: #c9c9d0; font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -212,7 +226,7 @@ main[data-tone="dark"] .top nav a:hover, main[data-tone="dark"] .top nav a[aria-
 .logsheet pre { margin: 0; padding: 12px 20px 16px; flex: 1; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12.5px/1.55 var(--font-mono); color: #c9c9d0; }
 
 /* ---- the other pages ---- */
-.page { padding: 6px var(--pad) 70px; display: grid; gap: 26px; align-content: start; max-width: 1400px; margin-inline: auto; }
+.page { padding: 6px var(--pad) 118px; display: grid; gap: 26px; align-content: start; max-width: 1400px; margin-inline: auto; }
 .page-head h1 { margin: 0; font: 800 34px/1.05 var(--font); letter-spacing: .09em; text-transform: uppercase; }
 .page-head p { color: var(--muted); margin: 10px 0 0; max-width: 72ch; }
 .page-head .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
@@ -247,6 +261,16 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
 .seg label + label span { box-shadow: -1px 0 0 #3a3a40; }
 .seg input:checked + span { background: #f1f1f2; color: #0b0b0d; font-weight: 600; }
 .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Vodka launch defaults share the existing Settings controls. */
+.field .ctl .launch-select { position: relative; display: inline-flex; flex: 1 1 220px; max-width: 300px; min-width: 0; }
+.launch-select::after { content: ""; position: absolute; right: 14px; top: 50%; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.field .ctl .launch-select select { appearance: none; -webkit-appearance: none; width: 100%; min-height: 36px; min-width: 0; color-scheme: dark; background: var(--panel); color: var(--text); border: 1px solid #3a3a40; border-radius: 5px; padding: 8px 36px 8px 12px; font: inherit; font-size: 13px; font-weight: 550; cursor: pointer; }
+.launch-select select:hover:not(:disabled) { border-color: var(--muted); }
+.launch-select select:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.launch-select select:disabled, .seg label:has(input:disabled) { opacity: .55; cursor: default; }
+.launch-select option { background: #202024; color: #f1f1f2; }
+.seg label:has(input:disabled) input { cursor: default; }
+
 .switch { position: relative; display: inline-block; width: 44px; height: 24px; flex: none; }
 .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .switch i { position: absolute; inset: 0; border-radius: 12px; background: #3a3a40; transition: background .15s; pointer-events: none; }
@@ -255,15 +279,18 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
 .switch input:checked + i::after { transform: translateX(20px); background: #fff; }
 .switch input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
 .summary { position: sticky; top: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: grid; gap: 14px; }
-.side-col { grid-column: 2; grid-row: 1 / span 4; position: sticky; top: 8px; display: grid; gap: 16px; align-content: start; min-width: 0; }
+.side-col { grid-column: 2; grid-row: 1 / span 4; position: sticky; top: 8px; display: grid; gap: 20px; align-content: start; min-width: 0; }
 .side-col .summary { position: static; }
 .systemcard { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: grid; gap: 12px; }
 .systemcard .rows { border-bottom: 0; }
 .systemcard .rows > li { padding: 9px 0; gap: 10px; }
-.summary dl, .systemcard dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; font-size: 13px; }
+.summary dl, .systemcard dl { margin: 0; display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 14px; font-size: 13px; }
 .summary dt, .systemcard dt { color: var(--muted); }
 .summary dd, .systemcard dd { margin: 0; overflow-wrap: anywhere; }
-.cmd { background: #0b0b0d; border: 1px solid var(--line); border-radius: 5px; padding: 10px 12px; font: 12px/1.6 var(--font-mono); color: #c9c9d0; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.cmd { background: #0b0b0d; border: 1px solid var(--line); border-radius: 5px; padding: 10px 12px; font: 12px/1.6 var(--font-mono); color: #c9c9d0; white-space: pre; overflow-x: auto; overflow-wrap: normal; min-width: 0; margin: 0; scrollbar-width: thin; scrollbar-color: #3a3a40 transparent; }
+.cmd::-webkit-scrollbar { height: 6px; }
+.cmd::-webkit-scrollbar-thumb { background: #3a3a40; border-radius: 3px; }
+.cmd::-webkit-scrollbar-track { background: transparent; }
 .notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 12.5px; color: var(--warn); }
 .rows { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
 .rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 14px 0; border-top: 1px solid var(--line); }
@@ -272,6 +299,8 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
 .rows small { display: block; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
 .tagline { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border: 1px solid #3a3a40; border-radius: 4px; padding: 2px 7px; white-space: nowrap; }
 .tagline.warn { color: var(--warn); border-color: rgba(255, 193, 90, .45); }
+.sdot { width: 8px; height: 8px; border-radius: 50%; background: #6fdc8c; flex: none; }
+.sdot.warn { background: var(--warn); }
 .prose { max-width: 72ch; display: grid; gap: 14px; color: #dcdce0; }
 .prose p, .prose ul { margin: 0; }
 .prose ul { padding-left: 18px; color: var(--muted); display: grid; gap: 4px; }
@@ -283,9 +312,29 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
 .diagnosis[hidden] { display: none; }
 .diagnosis p { margin: 0; color: var(--muted); line-height: 1.45; }
 .diagnosis ul { margin: 0; padding-left: 18px; color: #dcdce0; display: grid; gap: 4px; line-height: 1.45; }
-.diagnosis .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.diagnosis .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; }
+.diagnosis .row .btn { justify-content: center; text-align: center; }
+.diagnosis .row > span { grid-column: 1 / -1; }
+.diagnosis .row > :only-child { grid-column: 1 / -1; }
+.diagnosis .row.confirming { grid-template-columns: 1.4fr 1fr 1fr; }
+.diagnosis .row.confirming > span { grid-column: auto; }
 .diagnosis .row > span { color: #dcdce0; }
-.toast { position: fixed; right: 22px; bottom: 22px; max-width: min(520px, calc(100vw - 44px)); background: #1d1d20; border: 1px solid #45454c; border-radius: 8px; padding: 12px 16px;
+.picture-settings { margin-top: 14px; width: 100%; min-width: 0; position: relative; background: rgba(11, 11, 13, .82); border: 1px solid rgba(255,255,255,.09); border-radius: 8px; padding: 12px 14px; display: grid; gap: 9px; }
+.pic-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: center; }
+.pic-row > span { font-size: 11px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
+.pic-row .seg { display: flex; width: 100%; }
+.pic-row .seg label { flex: 1; min-width: 0; }
+.pic-row .seg span { padding: 6px 9px; font-size: 12px; text-align: center; }
+.pic-row select { width: 100%; appearance: none; -webkit-appearance: none; background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a3a3ab' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center; color: var(--text); border: 1px solid #3a3a40; border-radius: 5px; padding: 7px 28px 7px 9px; font: 600 12px var(--font); cursor: pointer; }
+.pic-row select:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pic-help { color: var(--muted); font-size: 11.5px; line-height: 1.4; margin: -2px 0 0 102px; }
+.pic-head { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 0; }
+.pic-summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; }
+.pic-head .chev { color: var(--muted); transition: transform .15s; flex: none; }
+.picture-settings.open .chev { transform: rotate(180deg); }
+.pic-controls { display: grid; gap: 9px; position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 6; background: rgba(11, 11, 13, .94); border: 1px solid rgba(255,255,255,.09); border-radius: 8px; padding: 12px 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, .55); }
+.pic-controls[hidden] { display: none; }
+.toast { position: fixed; right: 22px; top: 132px; max-width: min(520px, calc(100vw - 44px)); background: #1d1d20; border: 1px solid #45454c; border-radius: 8px; padding: 12px 16px;
          box-shadow: 0 16px 40px rgba(0, 0, 0, .55); z-index: 20; overflow-wrap: anywhere; }
 
 .impact-meter { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
@@ -309,6 +358,13 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
 #update-notes p { margin: 0; color: #dcdce0; }
 .modal-actions { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
 .modal-status { color: var(--muted); font-size: 12.5px; margin: 10px 0 0; min-height: 1.2em; }
+#update-modal .modal-card { display: flex; flex-direction: column; overflow: hidden; }
+#update-modal .modal-scroll { overflow-y: auto; min-height: 0; }
+#update-modal .modal-foot { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; background: var(--panel); }
+#update-modal .modal-actions { margin-top: 0; }
+#update-modal .modal-status { margin-top: 8px; }
+#update-details summary { cursor: pointer; font: 700 13px/1.4 var(--font); color: var(--text); padding: 10px 0 2px; }
+#update-details summary:hover { color: #fff; }
 
 @media (max-width: 1180px) {
   .top, .top nav { gap: 26px; }
@@ -325,12 +381,211 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
   .app[data-rail="wide"] .rail .logo b, .app[data-rail="wide"] .lib .name { display: none; }
   .top { justify-content: flex-start; height: 96px; gap: 20px; } .top nav { gap: 22px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; } .top nav a { font-size: 14px; }
   .scroll { top: 96px; }
+  .sample { top: 104px; }
   #page-play { grid-template-columns: minmax(0, 1fr); gap: 34px; padding-top: 16px; }
-  .setupcard { grid-column: auto; justify-self: stretch; }
+  .play-cards { align-items: stretch; }
+  .setupcard { width: 100%; }
   .menu { left: 4px; bottom: auto; top: 76px; }
   .field { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (max-height: 560px) {
+  .logchip, .lang-toggle { display: none !important; }
+  .toast { top: auto; bottom: 12px; left: 12px; right: auto; max-width: min(420px, calc(100vw - 24px)); }
+}
+
+/* Astra-inspired full-width settings shell. Scoped to non-Play pages; classic Play stays intact. */
+.modern-brand,.modern-runtime,.modern-about { display:none; }
+.rail .classic-return { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; width:calc(100% - 16px); margin:16px 8px 0; padding:10px 4px; border:0; border-radius:8px; background:transparent; color:#a3a3ab; font:550 11px/1.25 var(--font); cursor:pointer; text-align:center; }
+.rail .classic-return:hover { color:#fff; background:#1c1b22; }
+.rail .classic-return .ic { width:19px; height:19px; color:#ffb7a9; }
+.app[data-rail="wide"] .rail .classic-return { flex-direction:row; justify-content:flex-start; gap:10px; padding:10px 12px; width:calc(100% - 32px); margin-inline:16px; font-size:13px; }
+.app[data-modern-settings="true"] .classic-return { display:none; }
+@media(max-width:940px){ .app .rail .classic-return { flex-direction:column; justify-content:center; width:calc(100% - 12px); margin:auto 6px 0; padding:10px 3px; font-size:11px; gap:6px; } }
+
+.app[data-modern-settings="true"] {
+  --panel:#1c1b22; --panel-2:#28252e; --line:rgba(231,218,247,.14);
+  --text:#f7f6fa; --muted:#bbb9c5; --faint:#9e9aa9; --accent:#ff9685; --accent-2:#ff788f;
+  --warn:#ffb47d; --bad:#ff9d96; --pad:clamp(26px,5.2vw,94px);
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  grid-template-columns:minmax(0,1fr); font:15px/1.44 var(--font);
+}
+.app[data-modern-settings="true"] > .rail { display:none; }
+.app[data-modern-settings="true"] main { background:#121116 !important; }
+.app[data-modern-settings="true"] main > .art,.app[data-modern-settings="true"] .veil { display:none; }
+.app[data-modern-settings="true"] .top { height:84px; padding:0 var(--pad); gap:clamp(22px,5vw,76px); justify-content:flex-start; background:#111015; border-bottom:1px solid var(--line); }
+.app[data-modern-settings="true"] .modern-brand { display:flex; align-items:center; gap:0; text-decoration:none; white-space:nowrap; line-height:1; flex:none; }
+.modern-brand strong { font:italic 950 30px/1 "Arial Black","Segoe UI Black",sans-serif; letter-spacing:-2px; color:#f7f6fa; }
+.modern-brand strong::after { content:""; display:inline-block; width:5px; height:20px; transform:skew(-15deg); margin:0 2px 0 5px; background:linear-gradient(#ff7399,#ffac70); }
+.modern-brand span { font-size:18px; letter-spacing:-.6px; color:#bbb9c5; font-weight:500; }
+.app[data-modern-settings="true"] .top nav { display:flex; align-self:stretch; gap:clamp(22px,3vw,46px); overflow:visible; }
+.app[data-modern-settings="true"] .top nav a { display:flex; align-items:center; position:relative; font:550 15px/1.3 var(--font); color:var(--muted); letter-spacing:0; text-transform:none; }
+.app[data-modern-settings="true"] .top nav a:hover,.app[data-modern-settings="true"] .top nav a[aria-current="page"] { color:white; font-weight:600; }
+.app[data-modern-settings="true"] .top nav a[aria-current="page"]::after { content:""; height:3px; background:var(--accent); position:absolute; bottom:0; left:0; right:0; }
+.app[data-modern-settings="true"] .modern-runtime { display:block; margin-left:auto; background:#1c1b22; border:1px solid var(--line); border-radius:8px; padding:8px 12px; font:550 13px var(--font); color:var(--muted); white-space:nowrap; cursor:pointer; }
+.app[data-modern-settings="true"] .modern-runtime:hover { border-color:#ff9685; color:var(--text); }
+.app[data-modern-settings="true"] .top .avatar { margin-left:-50px; border:1px solid #e8d1d950; background:var(--panel); }
+.app[data-modern-settings="true"] .scroll { top:84px; background:radial-gradient(ellipse 100% 400px at 82% 0,#2b1b31 0%,transparent 80%),#121116; scrollbar-color:#57515f transparent; }
+.app[data-modern-settings="true"] .page { max-width:1600px; padding:clamp(26px,4vh,52px) var(--pad) 72px; gap:24px; }
+.app[data-modern-settings="true"] .page-head h1 { font:700 clamp(34px,3.3vw,50px)/1.1 var(--font); text-transform:none; letter-spacing:-.045em; }
+.app[data-modern-settings="true"] .page-head p { margin:8px 0 0; font-size:14px; color:var(--muted); }
+.settings-intro { display:flex; gap:22px; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; }
+.settings-kicker { color:#ffb7a9; font-size:12px; font-weight:650; text-transform:uppercase; letter-spacing:.09em; margin-bottom:10px; }
+.app[data-modern-settings="true"] .settings-intro .row { margin:0; }
+.app[data-modern-settings="true"] #about-btn { margin:0; text-decoration:none; }
+.settings-jump { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:0 0 18px; border-bottom:1px solid var(--line); }
+.settings-jump button { background:transparent; color:var(--muted); border:1px solid var(--line); padding:8px 14px; border-radius:7px; font:550 13px var(--font); cursor:pointer; }
+.settings-jump button:hover { color:var(--text); background:#28252e; border-color:#57515f; }
+.app[data-modern-settings="true"] .settings { grid-template-columns:minmax(0,1fr) minmax(260px,320px); gap:16px 24px; }
+.app[data-modern-settings="true"] .groups { gap:16px; }
+.app[data-modern-settings="true"] .optblock,.app[data-modern-settings="true"] .groups>section,.app[data-modern-settings="true"] .summary,.app[data-modern-settings="true"] .systemcard { background:#1c1b22; border:1px solid var(--line); border-radius:12px; padding:20px 24px; }
+.app[data-modern-settings="true"] .groups>section { padding-bottom:8px; }
+.app[data-modern-settings="true"] .label { font:650 17px/1.3 var(--font); letter-spacing:-.02em; text-transform:none; color:var(--text); margin:0 0 13px; }
+.app[data-modern-settings="true"] .field { grid-template-columns:minmax(185px,1fr) minmax(0,1.15fr); padding:17px 0; gap:10px 20px; align-items:center; }
+.app[data-modern-settings="true"] .field .lbl b { color:var(--text); font-size:14px; }
+.app[data-modern-settings="true"] .field .lbl small,.app[data-modern-settings="true"] .opt-note,.app[data-modern-settings="true"] .rows small { font:400 13px/1.5 var(--font); color:var(--muted); }
+.app[data-modern-settings="true"] .btn { font:550 13px/1.3 var(--font); border-radius:8px; min-height:38px; padding:9px 13px; background:#28252e; border:1px solid #57515f; }
+.app[data-modern-settings="true"] .btn:hover:not(:disabled) { background:#36303c; border-color:#87788a; }
+.app[data-modern-settings="true"] .btn.light { color:#20131a; background:linear-gradient(105deg,#ffac7e,#ff788f); border-color:transparent; font-weight:700; }
+.app[data-modern-settings="true"] .btn.quiet { background:transparent; border-color:transparent; color:var(--muted); }
+.app[data-modern-settings="true"] .btn.danger { color:var(--bad); }
+.app[data-modern-settings="true"] #runtime-settings-selector { background:linear-gradient(110deg,#25202d,#1c1b22 70%); }
+.app[data-modern-settings="true"] #runtime-settings-selector .row { display:flex; gap:10px; flex-wrap:wrap; }
+.app[data-modern-settings="true"] #runtime-settings-selector .btn { min-width:126px; min-height:44px; }
+.app[data-modern-settings="true"] #runtime-settings-selector .btn[aria-pressed="true"] { color:#70e0b5; background:#283b34; border:1px solid #66dab456; box-shadow:none; }
+.app[data-modern-settings="true"] .seg { border:1px solid #57515f; border-radius:8px; background:#121218; padding:3px; gap:3px; }
+.app[data-modern-settings="true"] .seg span { padding:8px 12px; font-size:13px; border-radius:5px; box-shadow:none; }
+.app[data-modern-settings="true"] .seg label+label span { box-shadow:none; }
+.app[data-modern-settings="true"] .seg input:checked+span { background:#43333f; color:#ffbeac; font-weight:650; }
+.app[data-modern-settings="true"] .seg input:focus-visible+span { outline-color:#ffc291; }
+.app[data-modern-settings="true"] .field .ctl input[type="text"],.app[data-modern-settings="true"] .profile-new input,.app[data-modern-settings="true"] .field .ctl .launch-select select,.app[data-modern-settings="true"] #rename-input { background:#121218; border:1px solid #57515f; border-radius:8px; min-height:40px; padding:9px 11px; font:14px var(--font); color:var(--text); }
+.app[data-modern-settings="true"] .field .ctl .launch-select select { padding-right:34px; }
+.app[data-modern-settings="true"] .launch-select option { background:#1c1b22; color:var(--text); }
+.app[data-modern-settings="true"] .switch i { background:#57515f; }
+.app[data-modern-settings="true"] .switch input:checked+i { background:#ff9685; }
+.app[data-modern-settings="true"] .switch input:checked+i::after { background:#20131a; }
+.app[data-modern-settings="true"] .side-col { position:sticky; top:20px; grid-column:2; grid-row:1 / span 5; gap:16px; }
+.app[data-modern-settings="true"] .summary dl,.app[data-modern-settings="true"] .systemcard dl { grid-template-columns:minmax(76px,.8fr) minmax(0,1fr); gap:9px 12px; }
+.app[data-modern-settings="true"] .cmd { background:#121218; border-radius:8px; border-color:var(--line); font-size:11.5px; }
+.app[data-modern-settings="true"] .rows>li { gap:10px; padding:13px 0; }
+.app[data-modern-settings="true"] .rows .grow { flex-basis:140px; }
+.app[data-modern-settings="true"] .tagline { border-radius:6px; color:#70e0b5; border-color:#66dab456; text-transform:none; letter-spacing:0; }
+.app[data-modern-settings="true"] .preset[aria-pressed="true"] { border-color:#ff9685; }
+.app[data-modern-settings="true"] .optimize-block { grid-template-columns:minmax(0,1fr) auto; gap:8px 18px; }
+.app[data-modern-settings="true"] .optimize-block h2 { grid-column:1/-1; }
+.app[data-modern-settings="true"] .optimize-block .opt-note { margin:0; }
+.app[data-modern-settings="true"] .profile-menu { background:#1c1b22; border-color:var(--line); }
+.app[data-modern-settings="true"] #page-settings [id] { scroll-margin-top:18px; }
+@media(max-width:1100px){
+  .app[data-modern-settings="true"] .settings { grid-template-columns:minmax(0,1fr) minmax(230px,280px); gap:16px; }
+  .app[data-modern-settings="true"] .field { grid-template-columns:minmax(0,1fr); gap:10px; }
+  .app[data-modern-settings="true"] .top .avatar { margin-left:-20px; }
+  .app[data-modern-settings="true"] .optblock,.app[data-modern-settings="true"] .groups>section,.app[data-modern-settings="true"] .summary,.app[data-modern-settings="true"] .systemcard { padding:18px; }
+}
+@media(max-width:800px){
+  .app[data-modern-settings="true"] .settings { grid-template-columns:minmax(0,1fr); }
+  .app[data-modern-settings="true"] .side-col { grid-column:1; grid-row:auto; position:static; }
+  .app[data-modern-settings="true"] .top { gap:18px; height:72px; }
+  .app[data-modern-settings="true"] .scroll { top:72px; }
+  .app[data-modern-settings="true"] .modern-brand span,.app[data-modern-settings="true"] .modern-runtime { display:none; }
+  .app[data-modern-settings="true"] .top nav { gap:18px; }
+  .app[data-modern-settings="true"] .top .avatar { margin-left:auto; }
+}
+@media(max-width:480px){
+  .app[data-modern-settings="true"] { --pad:16px; }
+  .app[data-modern-settings="true"] .top { gap:15px; }
+  .app[data-modern-settings="true"] .top nav { gap:14px; }
+  .app[data-modern-settings="true"] .top nav a { font-size:13px; }
+  .app[data-modern-settings="true"] .optimize-block { grid-template-columns:1fr; }
+  .app[data-modern-settings="true"] .optimize-block .optimize-row { grid-column:1; grid-row:3; flex-direction:row; }
+}
+
+
+.sync-controls { margin:18px 0; padding:16px; border:1px solid var(--line); border-radius:10px; background:#25212c; }
+.sync-controls h3 { margin:0 0 8px; font-size:16px; font-weight:650; }
+.sync-controls .row { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.sync-controls > .btn { margin-top:12px; }
+
+/* Launcher-owned confirmations, consistent across classic and modern views. */
+.launcher-confirm { color-scheme:dark; color:#f7f6fa; background:#1c1b22; border:1px solid #57515f; border-radius:16px; width:min(480px,calc(100vw - 36px)); max-height:calc(100vh - 40px); overflow:auto; padding:26px; box-shadow:0 24px 80px #0009; font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+.launcher-confirm::backdrop { background:rgba(9,8,13,.72); backdrop-filter:blur(4px); }
+.launcher-confirm .confirm-eyebrow { color:#ffb7a9; font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; margin-bottom:10px; }
+.launcher-confirm h2 { margin:0 0 14px; font-size:25px; font-weight:700; line-height:1.18; letter-spacing:-.035em; }
+.launcher-confirm p { margin:0; color:#bbb9c5; overflow-wrap:anywhere; }
+.confirm-route { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:12px; margin:0 0 16px; }
+.confirm-route span:not(.confirm-arrow) { border:1px solid #57515f; border-radius:8px; padding:12px 9px; background:#121218; text-align:center; font-weight:650; }
+.confirm-route .confirm-arrow { color:#ffb7a9; font-size:22px; }
+.confirm-note { background:#272a2b; border:1px solid #66dab43b; border-radius:8px; padding:11px 13px; margin-top:16px; color:#a8e4cf; font-size:13px; }
+.confirm-actions { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-top:24px; }
+.confirm-actions button { min-height:42px; border-radius:8px; padding:10px 16px; cursor:pointer; font:650 14px/1.3 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+.confirm-secondary { background:#28252e; color:#f7f6fa; border:1px solid #57515f; }
+.confirm-secondary:hover { background:#36303c; }
+.confirm-primary { background:linear-gradient(105deg,#ffac7e,#ff788f); color:#20131a; border:1px solid transparent; }
+.confirm-primary:hover { filter:brightness(1.1); }
+.confirm-actions button:focus-visible { outline:2px solid #ffc291; outline-offset:3px; }
+@media(max-width:420px){.launcher-confirm{padding:20px}.confirm-actions button{flex:1}}
+/* The same header order and runtime identities as the Play sheet. */
+.modern-panel-link{display:none}
+.app[data-modern-settings="true"] .top {gap:clamp(24px,3.5vw,56px);padding-inline:clamp(26px,5.2vw,94px)}
+.app[data-modern-settings="true"] .top .avatar{margin-left:-12px}
+.app[data-modern-settings="true"] .top .modern-panel-link:not([hidden]) {
+  display:inline-flex;align-items:center;border:0;background:none;color:var(--muted);
+  font:550 15px/1.3 var(--font);padding:0;cursor:pointer
+}
+.app[data-modern-settings="true"] .top .modern-panel-link:hover{color:white}
+.app[data-modern-settings="true"] .page{padding-top:clamp(24px,3.2vh,36px);gap:18px}
+.app[data-modern-settings="true"] .page-head h1{font-size:clamp(32px,3vw,44px)}
+.app[data-modern-settings="true"] .page-head p{max-width:65ch}
+.app[data-modern-settings="true"] .settings-jump {gap:4px 12px;padding-bottom:12px;flex-wrap:wrap}
+.app[data-modern-settings="true"] .settings-jump button{border:0;padding:8px 6px;color:#cecbd5;font-size:14px}
+.app[data-modern-settings="true"] .settings-jump button:first-child{padding-left:0}
+.app[data-modern-settings="true"] .settings-jump button:hover{background:transparent;text-decoration:underline;text-underline-offset:5px}
+.app[data-modern-settings="true"] #runtime-settings-selector{background:var(--panel,#1c1b22)}
+.runtime-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.runtime-choice{position:relative;display:grid;gap:6px;text-align:left;padding:15px 34px 15px 17px;border:1px solid #ffffff21;border-radius:10px;background:#ffffff05;cursor:pointer;font:14px/1.3 var(--font);color:var(--text);overflow-wrap:anywhere}
+.runtime-choice b{font-size:16px;letter-spacing:-.02em}
+.runtime-choice span{color:var(--muted);font-size:13px}
+.runtime-choice[aria-pressed=true]{background:#3d98631c;border-color:#66dab466;cursor:default}
+.runtime-choice .selected-mark{position:absolute;top:12px;right:13px;font-size:18px;color:#70e0b5}
+.runtime-choice:disabled:not([aria-pressed=true]){opacity:.55;cursor:default}
+.runtime-choice:not(:disabled):not([aria-pressed=true]):hover{background:#ffffff10}
+.runtime-choice:focus-visible,.modern-panel-link:focus-visible,.settings-jump button:focus-visible{outline:3px solid #ffc291;outline-offset:2px}
+#runtime-settings-selector .opt-note{margin:12px 0 0}
+#vodka-settings-dependencies .has-release{color:#ff9685}
+.app[data-modern-settings="true"] .side-col {min-width:0;align-self:start;max-height:calc(100dvh - 123px);overflow:auto;scrollbar-width:thin}
+.app[data-modern-settings="true"] .side-col dd,.app[data-modern-settings="true"] .profile-name,.app[data-modern-settings="true"] .opt-note {overflow-wrap:anywhere}
+.app[data-modern-settings="true"] .cmd{max-width:100%;max-height:160px}
+.app[data-modern-settings="true"] .settings .field .ctl>*{max-width:100%}
+.app[data-modern-settings="true"] .settings>*,.app[data-modern-settings="true"] .groups>section {min-width:0}
+.app[data-modern-settings="true"] .sync-controls .row{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:800px){
+  .app[data-modern-settings="true"] .side-col {max-height:none;overflow:visible}
+  .app[data-modern-settings="true"] .top {padding-inline:18px;gap:20px}
+  .app[data-modern-settings="true"] .top nav {gap:clamp(12px,3.7vw,24px)}
+  .app[data-modern-settings="true"] .top .avatar{margin-left:auto}
+  .app[data-modern-settings="true"] .top .modern-about:not([aria-current]){display:none}
+}
+@media(max-width:560px){
+  .app[data-modern-settings="true"] .top {padding-inline:14px;gap:14px;justify-content:space-between;height:64px}
+  .app[data-modern-settings="true"] .scroll{top:64px}
+  .app[data-modern-settings="true"] .top .avatar{display:none}
+  .app[data-modern-settings="true"] .top nav a,.app[data-modern-settings="true"] .top .modern-panel-link:not([hidden]){font-size:13px}
+  .app[data-modern-settings="true"] .modern-brand strong{font-size:22px}
+  .app[data-modern-settings="true"] .modern-brand strong::after{height:16px;width:4px}
+  .app[data-modern-settings="true"] .page{padding-inline:14px;grid-template-columns:minmax(0,1fr)}
+  .app[data-modern-settings="true"] .settings-jump{gap:4px}
+  .app[data-modern-settings="true"] .settings-jump button{font-size:13px}
+  .runtime-row{grid-template-columns:minmax(0,1fr)}
+  .runtime-choice{padding-block:12px}
+  .app[data-modern-settings="true"] .field .ctl .seg{display:flex;flex-wrap:wrap}
+  .app[data-modern-settings="true"] .settings .optblock{padding:16px}
+}
+
+/* About has a single entry at each breakpoint. */
+@media(min-width:801px){.app[data-modern-settings="true"] #about-btn{display:none}}
+.app[data-modern-settings="true"] .page-head p{max-width:75ch}
+.app[data-modern-settings="true"] #save-sync-controls [role="status"],
+.app[data-modern-settings="true"] #save-sync-controls [role="alert"]{color:#efcc97}
 </style>
 </head>
 <body>
@@ -361,6 +616,7 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
       </a>
     </nav>
     <button class="rail-toggle" type="button" id="rail-toggle" aria-label="Show or hide the names" title="Show or hide the names"><svg class="ic" aria-hidden="true"><use href="#i-panel"/></svg></button>
+    <button type="button" id="classic-return" class="classic-return" title="Return to the modern launcher" aria-label="Return to modern view" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M10 13l3 3-3 3"/></svg><span>Modern view</span></button>
   </aside>
 
   <main id="main" data-page="play" data-tone="light">
@@ -369,10 +625,15 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
     <div class="veil"></div>
     <span class="sample" id="sample" hidden>Sample data. Launch-CNF.bat shows your own.</span>
     <header class="top">
+      <a href="#play" class="modern-brand" aria-label="CNF Launcher"><strong>CNF</strong></a>
       <nav aria-label="Sections" id="nav">
-        <a href="#play">Play</a><a href="#settings">Settings</a>
+        <a href="#play">Play</a>
+        <button class="modern-panel-link" type="button" data-panel="saves">Saves</button>
+        <button class="modern-panel-link" type="button" data-panel="updates">Updates</button>
+        <a href="#settings" id="settings-nav">Settings</a><a href="#about" class="modern-about">About</a>
       </nav>
-      <button class="avatar" type="button" id="avatar" aria-label="Profile" title="Profile" aria-haspopup="menu" aria-expanded="false"><img id="avatar-img" src="" alt=""></button>
+      <button class="modern-runtime" id="settings-runtime-indicator" type="button" title="Choose runtime"></button>
+      <button class="avatar" type="button" id="avatar" aria-label="Profile" title="Profile" aria-haspopup="menu" aria-expanded="false"><img id="avatar-img" src="assets/tile.jpg" alt=""></button>
     </header>
 
     <div class="scroll" id="scroll">
@@ -395,7 +656,22 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
           </div>
           <div class="status" id="status" role="status"><b></b><span></span></div>
           <div class="diagnosis" id="diagnosis" hidden></div>
+          <div class="picture-settings" id="picture-settings">
+            <button class="pic-head" type="button" id="pic-toggle" aria-expanded="false">
+              <span class="label" style="margin:0">Picture</span>
+              <span class="pic-summary" id="pic-summary"></span>
+              <span class="chev" aria-hidden="true">▾</span>
+            </button>
+            <div class="pic-controls" id="pic-controls" hidden>
+              <div class="pic-row"><span title="What upscales the picture from a lower render resolution: DLSS (NVIDIA), FSR (any GPU), or the game's own automatic pick.">Upscaler</span><div class="seg" id="pic-upscaler" role="radiogroup" aria-label="Upscaler"></div></div>
+              <div class="pic-row"><span title="How far below full resolution the game renders before upscaling. Lower render scale is faster but softer.">Quality</span><select id="pic-scale" aria-label="Upscaler quality"></select></div>
+              <div class="pic-row"><span title="Generated frames shown between real frames. Higher multipliers need less real frame rate but add latency and possible artifacts.">Frame gen</span><div class="seg" id="pic-fg" role="radiogroup" aria-label="Frame generation"></div></div>
+              <div class="pic-row"><span title="Unlocks DLSS frame generation multipliers above 2x (built in on RTX 40/50; RTX 30 also needs the unlocker DLL from the setup docs).">MFG Unlocker</span><label class="switch"><input type="checkbox" id="mfg-toggle" aria-label="MFG Unlocker"><i></i></label></div>
+              <small class="pic-help">Enables frame generation above 2x. RTX 30 cards also need the unlocker DLL from the setup docs.</small>
+            </div>
+          </div>
         </div>
+        <div class="play-cards">
         <aside class="setupcard" aria-label="Setup">
           <h2 class="label" style="margin:0">Setup</h2>
           <ul class="rows" id="checks"></ul>
@@ -412,32 +688,44 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
           <h2 class="label" style="margin:0">Update</h2>
           <div id="update-body"></div>
         </aside>
+        <aside class="setupcard" id="selfupdatecard" aria-label="Launcher update" hidden>
+          <h2 class="label" style="margin:0">Launcher update</h2>
+          <div id="selfupdate-body"></div>
+        </aside>
+        </div>
       </section>
 
       <!-- Settings -->
       <section class="page" id="page-settings" hidden>
-        <header class="page-head"><h1>Settings</h1><p id="settings-where"></p>
-          <div class="row"><button class="btn quiet" type="button" id="about-btn">About this launcher</button></div>
+        <header class="page-head settings-intro"><div><h1>Settings</h1><p id="settings-where"></p></div>
+          <div class="row"><button class="btn quiet" type="button" id="about-btn">About this launcher</button><button class="btn" type="button" id="astra-enable" hidden>Return to modern Play</button></div>
         </header>
+        <nav class="settings-jump" aria-label="Settings sections">
+          <button type="button" data-settings-jump="runtime-settings-selector">Runtime</button><button type="button" data-settings-jump="groups">Launch &amp; folders</button><button type="button" data-settings-jump="settings-profiles">Profiles</button><button type="button" data-settings-jump="settings-saves">Saves</button><button type="button" data-settings-jump="settings-system">System</button>
+        </nav>
         <div class="settings">
-          <div class="optblock">
+          <div class="optblock" id="runtime-settings-selector"></div>
+          <div class="groups" id="groups"></div>
+          <div class="optblock" id="vodka-settings-dependencies" hidden></div>
+          <div class="optblock optimize-block" id="cnf-optimize-block">
+            <h2 class="label">Performance tools</h2>
             <div class="optimize-row">
               <button class="btn light" type="button" id="opt-btn">Auto-optimize (experimental)</button>
-              <button class="btn" type="button" id="reset-btn">Reset settings…</button>
+              <button class="btn quiet" type="button" id="reset-btn">Reset settings…</button>
             </div>
-            <p class="opt-note">Auto-optimize adjusts the console profile, frame rate and texture memory for your graphics card, and saves your current settings first so Reset can bring them back. It is experimental: results vary by PC and scene, and it may not improve performance. Controls, folders and picture choices are left alone; DLSS mode lives in the game's F10 menu.</p>
+            <p class="opt-note">Auto-optimize adjusts the console profile, frame rate and texture memory for your graphics card, and saves your current settings first so Reset can bring them back. It is experimental: results vary by PC and scene, and it may not improve performance. Controls and folders are left alone; picture choices apply at the next launch, and the game's F10 menu still owns its saved choices.</p>
             <div id="opt-confirm" hidden></div>
           </div>
-          <div class="optblock">
+          <div class="optblock" id="settings-profiles">
             <h2 class="label">Profiles</h2>
-            <p class="opt-note" style="margin-top:0">Each profile has its own saves and game settings, and its own picture (Settings, Launcher, below). Switching takes effect at the next launch. Your original saves stay in “Player 1”.</p>
+            <p class="opt-note" id="profiles-intro" style="margin-top:0">Each profile has its own saves and game settings, and its own picture. Switching takes effect at the next launch. Your original saves stay in “Player 1”.</p>
             <ul class="rows" id="profile-rows"></ul>
             <div class="profile-new">
               <input type="text" id="profile-name" placeholder="New profile name" spellcheck="false" autocomplete="off" maxlength="40">
               <button class="btn" type="button" id="profile-create">Create profile</button>
             </div>
             <div id="profile-confirm" hidden></div>
-            <p class="opt-note">Profile picture for the active profile — pick one of these, or your own file under Launcher, below.</p>
+            <p class="opt-note">Profile picture for the active profile.</p>
             <div class="preset-row" id="preset-row">
               <button type="button" class="preset" data-preset="lucia" title="Lucia" aria-label="Use Lucia as the profile picture" aria-pressed="false"><img src="assets/avatar-lucia.jpg" alt="Lucia"></button>
               <button type="button" class="preset" data-preset="jason" title="Jason" aria-label="Use Jason as the profile picture" aria-pressed="false"><img src="assets/avatar-jason.jpg" alt="Jason"></button>
@@ -445,30 +733,35 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
               <button type="button" class="preset preset-add" id="preset-add" title="Your own photo" aria-label="Choose your own profile picture"><span aria-hidden="true"></span></button>
             </div>
           </div>
-          <div class="optblock">
-            <h2 class="label">Saves</h2>
+          <div class="optblock" id="settings-saves">
+            <h2 class="label">Saves &amp; recovery</h2>
             <p class="opt-note" style="margin-top:0" id="saves-current">…</p>
+            <div class="sync-controls">
+              <h3>Safety backups <span class="tagline">Always on</span></h3>
+              <p class="opt-note">Verified recovery copies are kept outside both runtime folders: before Play, at settled autosaves, after exit and before save transfers or restores. Your optional backup switches below do not disable this protection.</p>
+              <div class="row"><button class="btn" type="button" data-open="safety-backups">Open safety backup folder</button></div>
+              <p class="opt-note">20 recent distinct routine copies per runtime and profile; protected copies from transfers and other destructive operations are retained.</p>
+            </div>
+            <div id="save-sync-controls" class="sync-controls" hidden></div>
             <ul class="rows" id="snapshot-rows"></ul>
             <div class="profile-new">
               <button class="btn" type="button" id="backup-btn">Back up saves now</button>
-              <span class="switch-row"><label class="switch"><input type="checkbox" id="autobackup-toggle" aria-label="Auto-backup before each launch"><i></i></label><span>Auto-backup before each launch</span></span>
-              <span class="switch-row"><label class="switch"><input type="checkbox" id="checkpoint-toggle" aria-label="Checkpoint backups during play"><i></i></label><span>Checkpoint backups during play</span></span>
+              <span class="switch-row"><label class="switch"><input type="checkbox" id="autobackup-toggle" aria-label="Auto-backup before each launch"><i></i></label><span>Extra launch snapshots</span></span>
+              <span class="switch-row"><label class="switch"><input type="checkbox" id="checkpoint-toggle" aria-label="Checkpoint backups during play"><i></i></label><span>Extra visible checkpoints</span></span>
             </div>
             <div id="save-confirm" hidden></div>
           </div>
-          <div class="groups" id="groups"></div>
           <div class="side-col">
-            <aside class="summary" aria-label="This start">
-              <h2 class="label" style="margin:0">This start</h2>
+            <aside class="summary" aria-label="Launch summary">
+              <h2 class="label" style="margin:0">Launch summary</h2>
               <dl id="summary"></dl>
               <pre class="cmd" id="cmd"></pre>
               <ul class="notes" id="notes"></ul>
               <button class="btn" type="button" id="cmd-copy"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy the command</button>
             </aside>
-            <aside class="systemcard" aria-label="System">
+            <aside class="systemcard" aria-label="System" id="settings-system">
               <h2 class="label" style="margin:0">System</h2>
               <dl id="system-rows"></dl>
-              <ul class="rows" id="system-checks"></ul>
             </aside>
           </div>
         </div>
@@ -520,6 +813,7 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
 <div class="modal-veil" id="update-modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="update-title">
     <button class="modal-x" type="button" id="update-x" aria-label="Close update details"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <div class="modal-head">
     <h2 id="update-title">Update available</h2>
     <p class="sub" id="update-sub"></p>
     <div class="cache-warn" id="update-cache" hidden></div>
@@ -528,7 +822,14 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
       <span class="impact-bars" id="update-impact-bars"></span>
       <span class="impact-text" id="update-impact-text"></span>
     </div>
-    <div id="update-notes"></div>
+    </div>
+    <div class="modal-scroll">
+      <details id="update-details">
+        <summary>What's new</summary>
+        <div id="update-notes"></div>
+      </details>
+    </div>
+    <div class="modal-foot">
     <div class="modal-actions" id="update-actions">
       <button class="btn light" type="button" id="update-modal-download">Download &amp; verify</button>
       <button class="btn light" type="button" id="update-modal-install" hidden>Install update…</button>
@@ -539,6 +840,7 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
       <button class="btn" type="button" id="update-confirm-no">Later</button>
     </div>
     <p class="modal-status" id="update-modal-status"></p>
+    </div>
   </div>
 </div>
 <div class="modal-veil" id="crop-modal" hidden>
@@ -558,6 +860,17 @@ h2.label { font: 700 12px/1 var(--font); letter-spacing: .16em; text-transform: 
   </div>
 </div>
 <input type="file" id="avatar-file" accept="image/png,image/jpeg,image/webp" hidden>
+<dialog id="launcher-confirm" class="launcher-confirm" aria-labelledby="confirm-title" aria-describedby="confirm-detail">
+  <div class="confirm-eyebrow">CNF Launcher</div>
+  <h2 id="confirm-title"></h2>
+  <div id="confirm-route" class="confirm-route" hidden><span id="confirm-source"></span><span class="confirm-arrow" aria-hidden="true">→</span><span id="confirm-destination"></span></div>
+  <p id="confirm-detail"></p>
+  <div id="confirm-note" class="confirm-note" hidden></div>
+  <form method="dialog" class="confirm-actions">
+    <button type="submit" value="cancel" class="confirm-secondary" autofocus>Cancel</button>
+    <button type="submit" value="accept" class="confirm-primary" id="confirm-accept">Continue</button>
+  </form>
+</dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="lang-toggle" id="lang-toggle" role="group" aria-label="Language">
   <button type="button" data-lang="en">EN</button><button type="button" data-lang="es">ES</button>
@@ -587,6 +900,28 @@ function icon(name) {
   return s;
 }
 function fill(node, ...kids) { node.replaceChildren(...kids.flat(Infinity).filter(k => k != null && k !== false)); }
+// Launcher-native dialog, with focus trapping and Escape cancellation.
+function confirmAction({title,detail,accept="Continue",source="",destination="",note=""}){
+  const dialog=$("launcher-confirm");
+  if(dialog.open)return Promise.resolve(false);
+  $("confirm-title").textContent=title;
+  $("confirm-detail").textContent=detail;
+  $("confirm-accept").textContent=accept;
+  $("confirm-route").hidden=!(source&&destination);
+  $("confirm-source").textContent=source;
+  $("confirm-destination").textContent=destination;
+  $("confirm-note").hidden=!note;
+  $("confirm-note").textContent=note;
+  dialog.returnValue="cancel";
+  return new Promise(resolve=>{
+    const onClose=()=>resolve(dialog.returnValue==="accept");
+    dialog.addEventListener("close",onClose,{once:true});
+    try{dialog.showModal();}
+    catch(err){dialog.removeEventListener("close",onClose);toast("Could not open confirmation.");resolve(false);}
+  });
+}
+$("launcher-confirm").addEventListener("cancel",e=>{e.preventDefault();e.stopPropagation();$("launcher-confirm").close("cancel");});
+$("launcher-confirm").addEventListener("keydown",e=>e.stopPropagation());
 let toastTimer = 0;
 function toast(text) {
   const t = $("toast"); t.textContent = text; t.hidden = false;
@@ -607,13 +942,13 @@ const I18N_ES = {
   "Sample data. Launch-CNF.bat shows your own.": "Datos de ejemplo. Launch-CNF.bat muestra los tuyos.",
   "Your Xbox copy, running on this PC (CNF).": "Tu copia de Xbox, ejecutándose en esta PC (CNF).",
   "Play": "Jugar", "Stop": "Detener", "Set up": "Configurar", "Settings": "Configuración",
-  "Setup": "Configuración", "Graphics card": "Tarjeta gráfica", "Linux setup": "Configuración de Linux",
-  "Update": "Actualización", "About": "Acerca de", "About this launcher": "Acerca de este lanzador",
+  "Setup": "Preparación", "Graphics card": "Tarjeta gráfica", "Linux setup": "Configuración de Linux",
+  "Update": "Actualización", "What's new": "Novedades", "About": "Acerca de", "About this launcher": "Acerca de este lanzador",
   "Profiles": "Perfiles", "Manage profiles…": "Administrar perfiles…", "Active profile": "Perfil activo",
   "Active": "Activo", "Create profile": "Crear perfil", "New profile name": "Nombre del nuevo perfil",
   "Saves": "Partidas guardadas", "Back up saves now": "Respaldar partidas ahora",
   "Auto-backup before each launch": "Respaldo automático antes de cada inicio",
-  "This start": "Este inicio", "Copy the command": "Copiar el comando", "Check for updates": "Buscar actualizaciones",
+  "Launch summary": "Este inicio", "Copy the command": "Copiar el comando", "Check for updates": "Buscar actualizaciones",
   "Update available": "Actualización disponible", "Shader rebuild": "Recompilación de shaders",
   "Download & verify": "Descargar y verificar", "Later": "Más tarde", "Try again": "Intentar de nuevo",
   "Crop your photo": "Recorta tu foto",
@@ -622,9 +957,9 @@ const I18N_ES = {
   "Log": "Registro", "Logs folder": "Carpeta de registros", "Copy": "Copiar",
   "Auto-optimize (experimental)": "Optimización automática (experimental)",
   "Reset settings…": "Restablecer configuración…",
-  "Auto-optimize adjusts the console profile, frame rate and texture memory for your graphics card, and saves your current settings first so Reset can bring them back. It is experimental: results vary by PC and scene, and it may not improve performance. Controls, folders and picture choices are left alone; DLSS mode lives in the game's F10 menu.": "La optimización automática ajusta el perfil de consola, el límite de fotogramas y la memoria de texturas para tu tarjeta gráfica, y guarda primero tu configuración actual para que Restablecer pueda restaurarla. Es experimental: los resultados varían según PC y escena, y puede que no mejore el rendimiento. Los controles, las carpetas y las elecciones de imagen no se tocan; el modo DLSS vive en el menú F10 del juego.",
-  "Each profile has its own saves and game settings, and its own picture (Settings, Launcher, below). Switching takes effect at the next launch. Your original saves stay in “Player 1”.": "Cada perfil tiene sus propias partidas y configuración del juego, y su propia imagen (Configuración, Lanzador, abajo). El cambio surte efecto en el siguiente inicio. Tus partidas originales quedan en «Player 1».",
-  "Profile picture for the active profile — pick one of these, or your own file under Launcher, below.": "Foto de perfil para el perfil activo: elige una de estas o tu propio archivo en Lanzador, abajo.",
+  "Auto-optimize adjusts the console profile, frame rate and texture memory for your graphics card, and saves your current settings first so Reset can bring them back. It is experimental: results vary by PC and scene, and it may not improve performance. Controls and folders are left alone; picture choices apply at the next launch, and the game's F10 menu still owns its saved choices.": "La optimización automática ajusta el perfil de consola, el límite de fotogramas, la memoria de texturas y los ajustes de imagen para tu tarjeta gráfica, y guarda primero tu configuración actual para que Restablecer pueda restaurarla. Es experimental: los resultados varían según PC y escena, y puede que no mejore el rendimiento. Los controles y las carpetas no se tocan; las elecciones de imagen se aplican en el siguiente inicio, y el menú F10 del juego sigue siendo dueño de sus opciones guardadas.",
+  "Each profile has its own saves and game settings, and its own picture. Switching takes effect at the next launch. Your original saves stay in “Player 1”.": "Cada perfil tiene sus propias partidas y configuración del juego, y su propia imagen. El cambio surte efecto en el siguiente inicio. Tus partidas originales quedan en «Player 1».",
+  "Profile picture for the active profile.": "Foto de perfil para el perfil activo.",
   "CNF (larp) is a compatibility runtime that runs your own copy of the Xbox Series game on this PC: a loader that maps the game's executable and a Direct3D 12 layer that draws its frames on your graphics card. It runs your own copy and only reads it. The switches here do the same job as the series-s.cmd and series-x.cmd scripts, with friendlier names.": "CNF (larp) es un runtime de compatibilidad que ejecuta tu propia copia del juego de Xbox Series en esta PC: un cargador que mapea el ejecutable del juego y una capa de Direct3D 12 que dibuja sus fotogramas en tu tarjeta gráfica. Ejecuta tu copia y solo la lee. Los interruptores de aquí hacen el mismo trabajo que los scripts series-s.cmd y series-x.cmd, con nombres más amigables.",
   "While playing:": "Mientras juegas:", "shows stats,": "muestra estadísticas,",
   "opens the game's settings,": "abre los ajustes del juego,",
@@ -695,7 +1030,7 @@ const I18N_ES = {
   "Settings, Folders: the folder with series-s.cmd in it.": "Configuración, Carpetas: la carpeta con series-s.cmd.",
   "The log has the game's output.": "El registro tiene la salida del juego.",
   "The log has the game's last lines.": "El registro tiene las últimas líneas del juego.",
-  "Ready": "Listo", "To do": "Por hacer",
+  "Ready": "Listo", "To do": "Por hacer", "The launcher is ready.": "El lanzador está listo.",
   "Stop the game?": "¿Detener el juego?",
   "It ends at once. Progress since the last save is lost.": "Termina al instante. Se pierde el progreso desde la última partida guardada.",
   "Stop it": "Detener", "Keep playing": "Seguir jugando",
@@ -709,7 +1044,7 @@ const I18N_ES = {
   "Controller inputs — click to switch to keyboard & mouse": "Entradas del control: clic para cambiar a mouse y teclado",
   "Controller inputs (no controller detected) — click to switch to keyboard & mouse": "Entradas del control (sin control detectado): clic para cambiar a mouse y teclado",
   "Auto-optimize is experimental. ": "La optimización automática es experimental. ",
-  "It changes the console profile, frame rate cap and texture memory for your graphics card. Results vary by PC and scene, and better performance is not guaranteed. Your current settings are saved first, so Reset can restore them. Continue?": "Cambia el perfil de consola, el límite de fotogramas y la memoria de texturas para tu tarjeta gráfica. Los resultados varían según PC y escena, y no se garantiza mejor rendimiento. Tu configuración actual se guarda primero, para que Restablecer pueda restaurarla. ¿Continuar?",
+  "It changes the console profile, frame rate cap, texture memory and picture settings for your graphics card. Results vary by PC and scene, and better performance is not guaranteed. Your current settings are saved first, so Reset can restore them. Continue?": "Cambia el perfil de consola, el límite de fotogramas, la memoria de texturas y los ajustes de imagen para tu tarjeta gráfica. Los resultados varían según PC y escena, y no se garantiza mejor rendimiento. Tu configuración actual se guarda primero, para que Restablecer pueda restaurarla. ¿Continuar?",
   "Yes, optimize": "Sí, optimizar", "Restore my pre-optimize settings": "Restaurar mi configuración anterior a optimizar",
   "CNF defaults": "Valores predeterminados de CNF", "Reset settings. ": "Restablecer configuración. ",
   "CNF defaults for this PC: Series S/X by graphics memory, 60 fps cap, game-decided textures, controller inputs. Your folders and picture choice stay.": "Valores predeterminados de CNF para esta PC: Series S/X según la memoria gráfica, límite de 60 fps, texturas a decisión del juego, controles con mando. Tus carpetas y tu imagen quedan como están.",
@@ -748,6 +1083,7 @@ const I18N_ES = {
   "Restore saves": "Restaurar partidas",
   "Checkpoint backups during play": "Respaldos de puntos de control durante la partida",
   "Checkpoint": "Punto de control",
+  "Rename": "Cambiar nombre", "Save name": "Guardar nombre",
   "The game crashed in native code (unhandled C++ exception)": "El juego se cerró por un error interno",
   "A native DLL — often DLSS/FSR or the GPU driver — threw during startup. The launcher and your saves are fine; this is the game process dying.": "Una DLL nativa —a menudo DLSS/FSR o el controlador gráfico— falló al iniciar. El lanzador y tus partidas están bien; es el proceso del juego el que murió.",
   "Delete the shader cache and launch again (it rebuilds; the first launch takes longer).": "Borra la caché de shaders e inicia de nuevo (se reconstruye; el primer inicio tarda más).",
@@ -773,6 +1109,34 @@ const I18N_ES = {
   "Switch to Series S + texture cap": "Cambiar a Series S + límite de texturas",
   "Update GPU driver": "Actualizar controlador gráfico", "Install VC++ runtime": "Instalar runtime de VC++",
   "Open logs folder": "Abrir carpeta de registros",
+  "Launcher update": "Actualización del lanzador",
+  "Checking for a new CNF Launcher version…": "Buscando una versión nueva de CNF Launcher…",
+  "Open release page": "Abrir página de la versión",
+  "Picture": "Imagen", "Upscaler": "Escalado", "Quality": "Calidad",
+  "Frame gen": "Generación de fotogramas", "Auto": "Automático",
+  "Native": "Nativo", "Balanced": "Equilibrado", "Perf": "Rendimiento",
+  "All set — game, CNF and saves are ready.": "Todo listo: el juego, CNF y las partidas están listos.",
+  "Enables frame generation above 2x. RTX 30 cards also need the unlocker DLL from the setup docs.": "Activa la generación de fotogramas por encima de 2x. Las tarjetas RTX 30 también necesitan la DLL del desbloqueador de la documentación.",
+  "What upscales the picture from a lower render resolution: DLSS (NVIDIA), FSR (any GPU), or the game's own automatic pick.": "Qué escala la imagen desde una resolución de renderizado menor: DLSS (NVIDIA), FSR (cualquier GPU) o la elección automática del juego.",
+  "How far below full resolution the game renders before upscaling. Lower render scale is faster but softer.": "Qué tan por debajo de la resolución completa renderiza el juego antes de escalar. Una escala menor es más rápida pero más suave.",
+  "Generated frames shown between real frames. Higher multipliers need less real frame rate but add latency and possible artifacts.": "Fotogramas generados mostrados entre fotogramas reales. Multiplicadores mayores necesitan menos fotogramas reales pero añaden latencia y posibles artefactos.",
+  "Unlocks DLSS frame generation multipliers above 2x (built in on RTX 40/50; RTX 30 also needs the unlocker DLL from the setup docs).": "Desbloquea multiplicadores de generación de fotogramas DLSS por encima de 2x (integrado en RTX 40/50; en RTX 30 también hace falta la DLL del desbloqueador de la documentación).",
+  "Game decides: DLSS where ready, else FSR, else the game's own scaling.": "Decide el juego: DLSS donde esté disponible, si no FSR, si no el escalado propio del juego.",
+  "NVIDIA DLSS upscaling for RTX cards. Usually sharper than FSR at the same render size.": "Escalado DLSS de NVIDIA para tarjetas RTX. Normalmente más nítido que FSR con el mismo tamaño de renderizado.",
+  "AMD FSR upscaling. Works on any GPU.": "Escalado FSR de AMD. Funciona en cualquier GPU.",
+  "Uses the scale from the game's F10 menu (default Performance).": "Usa la escala del menú F10 del juego (Performance por defecto).",
+  "No upscaling: renders at full output resolution. Sharpest, hardest to run.": "Sin escalado: renderiza a la resolución completa de salida. Lo más nítido, lo más exigente.",
+  "Slight upscale from near-native resolution. Sharp with modest savings.": "Escalado ligero desde una resolución casi nativa. Nítido con un ahorro moderado.",
+  "Upscales from about 67% render scale. Good sharpness/performance balance.": "Escala desde aproximadamente el 67% de la resolución de renderizado. Buen equilibrio entre nitidez y rendimiento.",
+  "Upscales from about 58% render scale. Softer picture, smoother frame rate.": "Escala desde aproximadamente el 58% de la resolución de renderizado. Imagen más suave, fotogramas más fluidos.",
+  "Upscales from 50% render scale. Upstream's default.": "Escala desde el 50% de la resolución de renderizado. El valor por defecto de upstream.",
+  "Upscales from 33% render scale. Softest picture, fastest.": "Escala desde el 33% de la resolución de renderizado. La imagen más suave, lo más rápido.",
+  "No generated frames: every shown frame is really rendered.": "Sin fotogramas generados: cada fotograma mostrado se renderiza de verdad.",
+  "One generated frame between each real frame.": "Un fotograma generado entre cada fotograma real.",
+  "Two generated frames between each real frame. More latency and artifacts possible.": "Dos fotogramas generados entre cada fotograma real. Más latencia y posibles artefactos.",
+  "Three generated frames between each real frame. Needs the MFG Unlocker below on most cards.": "Tres fotogramas generados entre cada fotograma real. Necesita el desbloqueador MFG de abajo en la mayoría de tarjetas.",
+  "Four generated frames between each real frame. Needs the MFG Unlocker below.": "Cuatro fotogramas generados entre cada fotograma real. Necesita el desbloqueador MFG de abajo.",
+  "Five generated frames between each real frame. Needs the MFG Unlocker below.": "Cinco fotogramas generados entre cada fotograma real. Necesita el desbloqueador MFG de abajo.",
   "Looking for game_scarlett_master.exe in the usual places…": "Buscando game_scarlett_master.exe en los lugares habituales…",
   "Found your game folder — pick one:": "Se encontró tu carpeta del juego: elige una:",
   "Found your game folders — pick one:": "Se encontraron tus carpetas del juego: elige una:",
@@ -786,7 +1150,7 @@ const I18N_ES = {
   "No CNF install found automatically. Download it below, or point Settings at your folder.": "No se encontró ninguna instalación de CNF automáticamente. Descárgala abajo o indica tu carpeta en Configuración.",
   "Find my CNF": "Buscar mi CNF", "Getting CNF…": "Obteniendo CNF…", "Download CNF": "Descargar CNF",
   "Browse": "Explorar", "Choose": "Elegir",
-  "Changes are saved as you make them. The game keeps its own picture choices in its F10 menu while playing; these are the options read before it starts.": "Los cambios se guardan al hacerlos. El juego conserva sus propias elecciones de imagen en su menú F10 durante la partida; estas son las opciones que se leen antes de que empiece.",
+  "CNF launch defaults save automatically. Use F10 for in-game graphics settings.": "Los cambios se guardan al hacerlos. El juego conserva sus propias elecciones de imagen en su menú F10 durante la partida; estas son las opciones que se leen antes de que empiece.",
   "Choose the game folder and the command appears here.": "Elige la carpeta del juego y el comando aparecerá aquí.",
   "The command is copied.": "Comando copiado.", "The log is copied.": "Registro copiado.",
   "Copying is not allowed here; select the text instead.": "No se permite copiar aquí; selecciona el texto.",
@@ -805,6 +1169,9 @@ const I18N_PATTERNS = [
   [/^larp (.+) is available$/, "larp $1 está disponible"],
   [/^You have (.+)\. Your saves and settings stay as they are\.$/, "Tienes $1. Tus partidas y tu configuración quedan como están."],
   [/^Download & verify( \(.+\))?$/, "Descargar y verificar$1"],
+  [/^larp (.+) is available — you have (.+)\.$/, "larp $1 está disponible — tienes $2."],
+  [/^larp (.+) is available — your installed version couldn't be detected\.$/, "larp $1 está disponible — no se pudo detectar tu versión instalada."],
+  [/^Update available: larp (.+) \(you have (.+)\)\.$/, "Actualización disponible: larp $1 (tienes $2)."],
   [/^In use: (.+)$/, "En uso: $1"],
   [/^The launcher's server answered (\d+)$/, "El servidor del lanzador respondió $1"],
   [/^Set NVIDIA profile \((.+) MB\)$/, "Establecer perfil de NVIDIA ($1 MB)"],
@@ -821,6 +1188,10 @@ const I18N_PATTERNS = [
   [/^CNF Launcher, starting larp (.+)\.$/, "CNF Launcher, iniciando larp $1."],
   [/^CNF Launcher, starting larp (.+)\. Sample data\.$/, "CNF Launcher, iniciando larp $1. Datos de ejemplo."],
   [/^CNF Launcher, starting larp (.+)\. Preview: nothing is started\.$/, "CNF Launcher, iniciando larp $1. Vista previa: no se inicia nada."],
+  [/^Each profile has its own saves and game settings, and its own picture\. Switching takes effect at the next launch\. Your original saves stay in “(.+)”\.$/, "Cada perfil tiene sus propias partidas y configuración del juego, y su propia imagen. El cambio surte efecto en el siguiente inicio. Tus partidas originales quedan en «$1»."],
+  [/^Your installed version couldn't be detected\. Your saves and settings stay as they are\.$/, "No se pudo detectar tu versión instalada. Tus partidas y tu configuración quedan como están."],
+  [/^CNF Launcher (.+) is available \(you have v(.+)\)\.$/, "CNF Launcher $1 está disponible (tienes v$2)."],
+  [/^CNF Launcher (.+) is available — see the Launcher update card\.$/, "CNF Launcher $1 está disponible: consulta la tarjeta de actualización del lanzador."],
 ];
 const _origText = new WeakMap();
 const _origAttrs = new WeakMap();
@@ -880,7 +1251,8 @@ for (const img of document.querySelectorAll("img[data-logo]")) {
 const DEFAULTS = { larp_dir: "", game_dir: "", proton_dir: "", profile: "s", frame_rate: "60", stream_budget: "default",
   stream_auto: true, stream_mb: 2500, kb_enabled: false, mouse_camera: "direct", skip_intro: true, background: "",
   checkpoint_backups: true,
-  discord_enabled: true, discord_client_id: "1579510903324410060", language: "en" };
+  discord_enabled: true, discord_client_id: "1579510903324410060", language: "en",
+  upscaler: "", upscaler_scale: "", frame_generation: "off", mfg_unlocker: false };
 const GROUPS = [
   { title: "Folders", fields: [
     { key: "game_dir", kind: "path", label: "Game folder", check: "game",
@@ -987,6 +1359,7 @@ async function call(path, body) {
 async function act(path, body) {
   if (S.sample) { toast("Sample view: start the launcher with Launch-CNF.bat and this works on your own folders."); return null; }
   try {
+    if(path==="profile-create"&&AstraPlay.isVodka())body={...body,runtime:"vodka"};
     const data = await call(path, body);
     if (data.state) S = data.state;
     if (data.message) toast(data.message);
@@ -999,11 +1372,15 @@ async function act(path, body) {
 let stopAsked = false;
 let diagCacheConfirm = false;
 let diagKey = "";
+let selfDismissed = "";
+let selfNotified = "";
+let picOpen = false;
+try { picOpen = localStorage.getItem("cnf-pic-open") === "1"; } catch (e) { /* private mode: stay collapsed */ }
 let updateAsked = false;
 let inputAsked = false;
 let optMode = "";
 let profileDeleteId = "";
-let saveConfirmId = "";
+let saveConfirmId = "", saveConfirmContext = "";
 let savePending = false;
 let updateDismissed = false;
 let notesKey = "";
@@ -1022,6 +1399,14 @@ function renderDiagnosis() {
   const key = d.hex + "|" + d.code;
   if (key !== diagKey) { diagKey = key; diagCacheConfirm = false; }
   box.hidden = false;
+  if (diagCacheConfirm) {
+    fill(box, h("b", null, d.title),
+      h("div", { class: "row confirming" },
+        h("span", null, "Delete the shader cache? It rebuilds next launch."),
+        h("button", { class: "btn light", type: "button", onclick: () => { diagCacheConfirm = false; act("clear-cache", {}); } }, "Delete cache"),
+        h("button", { class: "btn quiet", type: "button", onclick: () => { diagCacheConfirm = false; renderDiagnosis(); } }, "Cancel")));
+    return;
+  }
   const kids = [h("b", null, d.title)];
   if (d.detail) kids.push(h("p", null, d.detail));
   if (d.steps && d.steps.length) kids.push(h("ul", null, d.steps.map(s => h("li", null, s))));
@@ -1051,7 +1436,7 @@ function renderDiagnosis() {
 function renderPlay() {
   const s = S.settings, ready = readiness(), b = $("play");
   b.className = "play" + (S.job.running ? " is-stop" : "");
-  b.textContent = S.job.running ? "Stop" : ready.tone === "todo" ? "Set up" : "Play";
+  b.textContent = S.job.state==="Saving recovery copy" ? "Backing up…" : S.job.running ? "Stop" : ready.tone === "todo" ? "Set up" : "Play";
   const st = $("status"); st.dataset.tone = ready.tone;
   if (stopAsked && S.job.running) {
     fill(st, h("b", null, "Stop the game?"), h("span", null, "It ends at once. Progress since the last save is lost."),
@@ -1068,9 +1453,9 @@ function renderPlay() {
     inputAsked = false;
     fill(st, h("b", null, ready.label), h("span", null, ready.detail));
   }
-  renderSetups(s); renderRail(ready); renderInput(); renderGpu(); renderLinux(); renderSystemCard(); renderDiagnosis(); AvatarView.refresh(); renderProfiles(); chip();
+  renderSetups(s); renderRail(ready); renderInput(); renderGpu(); renderLinux(); renderSystemCard(); renderDiagnosis(); renderSelfUpdate(); renderPictureSettings(); AvatarView.refresh(); renderProfiles(); chip();
   $("sample").hidden = !S.sample;
-  $("logline").textContent = S.log.length ? S.log[S.log.length - 1] : "";
+  $("logline").textContent = lastLogLine();
   const shot = $("shot"), main = $("main");
   if (S.hero) {
     if (shot.dataset.src !== S.hero.url) { shot.dataset.src = S.hero.url; shot.src = S.hero.url; }
@@ -1080,6 +1465,7 @@ function renderPlay() {
   }
   tone();
   applyLang();
+  AstraPlay.paint();
 }
 // The menu beside PLAY: the ready setups with the one in use ticked, and your own options when they are none of them.
 function renderSetups(s) {
@@ -1093,10 +1479,14 @@ function renderSetups(s) {
 function renderRail(ready) {
   const tile = $("game-tile");
   tile.classList.add("picture");
-  tile.style.backgroundImage = 'url("/assets/tile.jpg")';
+  tile.style.backgroundImage = 'url("assets/tile.jpg")';
+  const probe = new Image();
+  probe.onerror = () => { tile.style.backgroundImage = 'url("tile.jpg")'; };
+  probe.src = "assets/tile.jpg";
   $("game-state").textContent = ready.label;
 }
 function pressPlay() {
+  if(S.job.state==="Saving recovery copy")return;
   if (S.job.running) { stopAsked = true; renderPlay(); return; }
   if (readiness().tone === "todo") { location.hash = "#settings"; toast("Choose the game folder first."); return; }
   if (S.sample) {
@@ -1106,14 +1496,35 @@ function pressPlay() {
   act("play", {}).then(() => { if (S.job.running || !S.can_run) showLog(true); });
 }
 function logLines(lines) {
-  const pre = $("log"), stick = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 8;
-  S.log = S.log.concat(lines).slice(-2000);
+  // Keep copy/export current, even in background tabs. Paint at most once per frame.
+  if (lines.length >= 2000) S.log = lines.slice(-2000);
+  else {
+    S.log.push(...lines);
+    if (S.log.length > 2000) S.log.splice(0, S.log.length - 2000);
+  }
+  if (!logFrame) logFrame = requestAnimationFrame(flushLog);
+}
+let logFrame = 0;
+function flushLog(forceBottom = false) {
+  if (logFrame) cancelAnimationFrame(logFrame);
+  logFrame = 0;
+  $("logline").textContent = lastLogLine();
+  AstraPlay.log();
+  if ($("logsheet").hidden) return;
+  const pre = $("log");
+  const stick = forceBottom === true || pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 8;
   pre.textContent = S.log.join("\n");
   if (stick) pre.scrollTop = pre.scrollHeight;
-  $("logline").textContent = S.log[S.log.length - 1];
+}
+function lastLogLine() {
+  // The chip mirrors the newest game line; update-check chatter already has its own card.
+  for (let i = S.log.length - 1; i >= 0; i--) {
+    if (!/^(Update|Launcher update)/.test(S.log[i])) return S.log[i];
+  }
+  return "";
 }
 function chip() { $("logchip").hidden = !$("logsheet").hidden || ($("main").dataset.page !== "play" && !(S && S.job.running)); }
-function showLog(open) { $("logsheet").hidden = !open; chip(); if (open) { const pre = $("log"); pre.scrollTop = pre.scrollHeight; } }
+function showLog(open) { $("logsheet").hidden = !open; chip(); if (open) flushLog(true); }
 function menu(open) { $("menu").hidden = !open; $("kebab").setAttribute("aria-expanded", String(open)); }
 function renderUpdate() {
   const card = $("updatecard"), u = S.update;
@@ -1135,16 +1546,20 @@ function renderUpdate() {
   if (u.status === "downloaded") kids.push(h("div", { class: "row" }, h("button", { class: "btn light", type: "button", onclick: () => { updateAsked = true; renderUpdate(); } }, "Install update…")));
   if (u.status === "error") kids.push(h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: () => act("update-check", { force: true }) }, "Try again")));
   fill($("update-body"), kids);
+  applyLang();
   renderUpdateModal();
 }
 function renderUpdateModal() {
   const modal = $("update-modal"), u = S.update;
+  if (AstraPlay.visible() || AstraPlay.isVodka()) { modal.hidden = true; return; }
   const relevant = u && !S.sample && !updateDismissed
     && ["available", "downloaded", "downloading", "installing"].includes(u.status);
   if (!relevant) { modal.hidden = true; return; }
   modal.hidden = false;
   $("update-title").textContent = "larp " + (u.latest || "") + " is available";
-  $("update-sub").textContent = "You have " + (u.installed || "an older version") + ". Your saves and settings stay as they are.";
+  $("update-sub").textContent = u.installed === "not detected"
+    ? "Your installed version couldn't be detected. Your saves and settings stay as they are."
+    : "You have " + u.installed + ". Your saves and settings stay as they are.";
   const notes = u.notes || { cache_impact: "", sections: [] };
   const cw = $("update-cache");
   if (notes.cache_impact) { cw.hidden = false; cw.textContent = notes.cache_impact; } else cw.hidden = true;
@@ -1176,6 +1591,9 @@ function renderUpdateModal() {
     + (notes.sections || []).map(s => s.title + ":" + (s.items || []).length).join(";");
   if (key !== notesKey) {
     notesKey = key;
+    const det = $("update-details");
+    det.hidden = !confirming && !(notes.sections || []).length;
+    det.open = confirming;
     if (confirming) {
       fill($("update-notes"), h("p", null, "Install larp " + u.latest + " now? Your settings are backed up first, and the game can't be running while it installs."));
     } else {
@@ -1188,6 +1606,78 @@ function renderUpdateModal() {
     }
   }
   applyLang();
+}
+function renderSelfUpdate() {
+  const card = $("selfupdatecard"), u = S.self_update;
+  if (!u || S.sample) { card.hidden = true; return; }
+  const show = u.status === "available" || u.status === "checking" || u.status === "error";
+  if (!show || (u.status === "available" && selfDismissed === u.latest)) { card.hidden = true; return; }
+  card.hidden = false;
+  if (u.status === "checking") {
+    fill($("selfupdate-body"), h("p", null, "Checking for a new CNF Launcher version…"));
+  } else if (u.status === "error") {
+    fill($("selfupdate-body"), h("p", null, u.message || ""),
+      h("div", { class: "row" },
+        h("button", { class: "btn", type: "button", onclick: () => act("update-check", { force: true }) }, "Try again")));
+  } else {
+    selfNotified = u.latest;
+    fill($("selfupdate-body"),
+      h("p", null, "CNF Launcher " + u.latest + " is available (you have v" + u.current + ")."),
+      h("div", { class: "row" },
+        h("a", { class: "btn light", href: u.url, target: "_blank", rel: "noopener" }, "Open release page"),
+        h("button", { class: "btn quiet", type: "button", onclick: () => { selfDismissed = u.latest; renderSelfUpdate(); } }, "Later")));
+  }
+}
+const PIC_UP = [["", "Auto", "Game decides: DLSS where ready, else FSR, else the game's own scaling."],
+  ["dlss", "DLSS", "NVIDIA DLSS upscaling for RTX cards. Usually sharper than FSR at the same render size."],
+  ["fsr", "FSR", "AMD FSR upscaling. Works on any GPU."]];
+const PIC_SCALE = [["", "Auto", "Uses the scale from the game's F10 menu (default Performance)."],
+  ["native", "Native", "No upscaling: renders at full output resolution. Sharpest, hardest to run."],
+  ["ultra quality", "Ultra Q", "Slight upscale from near-native resolution. Sharp with modest savings."],
+  ["quality", "Quality", "Upscales from about 67% render scale. Good sharpness/performance balance."],
+  ["balanced", "Balanced", "Upscales from about 58% render scale. Softer picture, smoother frame rate."],
+  ["performance", "Perf", "Upscales from 50% render scale. Upstream's default."],
+  ["ultra performance", "Ultra Perf", "Upscales from 33% render scale. Softest picture, fastest."]];
+const PIC_FG = [["off", "Off", "No generated frames: every shown frame is really rendered."],
+  ["2x", "2x", "One generated frame between each real frame."],
+  ["3x", "3x", "Two generated frames between each real frame. More latency and artifacts possible."],
+  ["4x", "4x", "Three generated frames between each real frame. Needs the MFG Unlocker below on most cards."],
+  ["5x", "5x", "Four generated frames between each real frame. Needs the MFG Unlocker below."],
+  ["6x", "6x", "Five generated frames between each real frame. Needs the MFG Unlocker below."]];
+function renderPictureSettings() {
+  const box = $("picture-settings");
+  if (!box) return;
+  box.style.display = S.sample ? "none" : "";
+  const labelOf = (opts, v) => (opts.find(o => o[0] === v) || [])[1] || v;
+  const up = S.settings.upscaler || "", sc = S.settings.upscaler_scale || "", fg = S.settings.frame_generation || "off";
+  const LAB_ES = { Auto: "Automático", Native: "Nativo", Quality: "Calidad", Balanced: "Equilibrado", Perf: "Rendimiento", "Ultra Perf": "Rend. ultra", "Ultra Q": "Calidad ultra" };
+  const lab = (opts, v) => { const t = labelOf(opts, v); return S.settings.language === "es" ? (LAB_ES[t] || t) : t; };
+  const picText = S.settings.language === "es"
+    ? `${lab(PIC_UP, up)} · ${lab(PIC_SCALE, sc)} · FG ${fg === "off" ? "desactivada" : fg === "on" ? "activada" : fg}`
+    : `${lab(PIC_UP, up)} · ${lab(PIC_SCALE, sc)} · FG ${fg}`;
+  $("pic-summary").textContent = picText;
+  $("pic-summary").title = picText;
+  box.classList.toggle("open", picOpen);
+  $("pic-controls").hidden = !picOpen;
+  $("pic-toggle").setAttribute("aria-expanded", String(picOpen));
+  const seg = (id, options, current, key) => {
+    fill($(id), options.map(([v, text, tip]) =>
+      h("label", { title: tip },
+        h("input", { type: "radio", name: id, value: String(v), checked: current === v,
+          onchange: e => change({ [key]: e.target.value }) }),
+        h("span", null, text))));
+  };
+  seg("pic-upscaler", PIC_UP, up, "upscaler");
+  const scaleSel = $("pic-scale");
+  scaleSel.replaceChildren(...PIC_SCALE.map(([v, text]) => {
+    const o = document.createElement("option");
+    o.value = v; o.textContent = text; o.selected = sc === v;
+    return o;
+  }));
+  scaleSel.onchange = e => change({ upscaler_scale: e.target.value });
+  seg("pic-fg", PIC_FG, fg, "frame_generation");
+  const tg = $("mfg-toggle");
+  if (tg) tg.checked = !!S.settings.mfg_unlocker;
 }
 function renderInput() {
   const b = $("input-toggle"), kb = S.settings.kb_enabled, pad = !!(S.input && S.input.controller);
@@ -1204,7 +1694,7 @@ function renderOptConfirm() {
   box.hidden = false;
   if (optMode === "optimize") {
     fill(box, h("p", null, [h("b", null, "Auto-optimize is experimental. "),
-        "It changes the console profile, frame rate cap and texture memory for your graphics card. Results vary by PC and scene, and better performance is not guaranteed. Your current settings are saved first, so Reset can restore them. Continue?"]),
+        "It changes the console profile, frame rate cap, texture memory and picture settings for your graphics card. Results vary by PC and scene, and better performance is not guaranteed. Your current settings are saved first, so Reset can restore them. Continue?"]),
       h("div", { class: "row" }, h("button", { class: "btn light", type: "button", onclick: () => { optMode = ""; act("optimize", {}); } }, "Yes, optimize"),
         h("button", { class: "btn", type: "button", onclick: () => { optMode = ""; renderOptConfirm(); } }, "Cancel")));
   } else {
@@ -1307,11 +1797,11 @@ const AvatarView = {
   urlFor(p) { return (p && p.avatar_url) || S.avatar_url || ""; },
   refresh() {
     const active = (S.profiles || []).find(p => p.active);
-    const url = this.urlFor(active);
+    const url = this.urlFor(active) || "assets/tile.jpg";
     const img = $("avatar-img");
-    if (img && url && img.dataset.src !== url) { img.dataset.src = url; img.src = url; }
+    if (img && img.dataset.src !== url) { img.dataset.src = url; delete img.dataset.fbk; img.src = url; }
     const pm = $("pm-avatar");
-    if (pm && url && pm.dataset.src !== url) { pm.dataset.src = url; pm.src = url; }
+    if (pm && pm.dataset.src !== url) { pm.dataset.src = url; delete pm.dataset.fbk; pm.src = url; }
     const cur = (S.settings && S.settings.avatar) || "";
     for (const b of document.querySelectorAll(".preset[data-preset]")) {
       const want = b.dataset.preset ? "preset:" + b.dataset.preset : "";
@@ -1319,26 +1809,60 @@ const AvatarView = {
     }
   }
 };
+let renameId = "";
+function submitRename(id) {
+  const inp = $("rename-input");
+  const name = inp ? inp.value.trim() : "";
+  if (!name) { toast("Give the profile a name first."); return; }
+  renameId = "";
+  act("profile-rename", { id, name });
+}
 function renderProfiles() {
+  const activeRename = document.activeElement && document.activeElement.id === "rename-input";
+  const draft = activeRename ? document.activeElement.value : null;
+  const defProf = (S.profiles || []).find(p => p.id === "default");
+  const intro = $("profiles-intro");
+  if (intro) intro.textContent = AstraPlay.isVodka()?"Profile names and pictures are shared with CNF. Vodka saves and backups are independent. Removal is disabled here to protect shared profile data.":`Each profile has its own saves and game settings, and its own picture. Switching takes effect at the next launch. Your original saves stay in “${defProf ? defProf.name : "Player 1"}”.`;
   const rows = (S.profiles || []).map(p => {
+    const renaming = p.id === renameId;
     const kids = [AvatarView.urlFor(p) ? h("img", { class: "pavatar", src: AvatarView.urlFor(p), alt: "" }) : h("span", { class: "pmono" }, ((p.name || "?").trim().charAt(0) || "?").toUpperCase()),
-      h("div", { class: "grow" }, h("b", null, p.name), h("small", null, p.id === "default" ? "Your original saves folder" : "Own saves folder (profiles/" + p.id + ")"))];
-    if (p.active) kids.push(h("span", { class: "tagline" }, "Active"));
-    else kids.push(h("button", { class: "btn", type: "button", onclick: () => act("profile-switch", { id: p.id }) }, "Switch to"));
-    if (p.id !== "default") kids.push(h("button", { class: "btn quiet danger", type: "button", onclick: () => { profileDeleteId = p.id; renderProfileConfirm(); } }, "Remove"));
+      h("div", { class: "grow" },
+        renaming
+          ? h("input", { type: "text", id: "rename-input", value: p.name, maxlength: 40, spellcheck: "false", autocomplete: "off",
+              onkeydown: e => { if (e.key === "Enter") submitRename(p.id); else if (e.key === "Escape") { renameId = ""; renderProfiles(); } } })
+          : h("b", null, p.name),
+        h("small", null, AstraPlay.isVodka()?"Separate Vodka saves":p.id === "default" ? "Your original saves folder" : "Own saves folder (profiles/" + p.id + ")"))];
+    if (renaming) {
+      kids.push(h("button", { class: "btn light", type: "button", onclick: () => submitRename(p.id) }, "Save name"));
+      kids.push(h("button", { class: "btn quiet", type: "button", onclick: () => { renameId = ""; renderProfiles(); } }, "Cancel"));
+    } else {
+      if (p.active) kids.push(h("span", { class: "tagline" }, "Active"));
+      else kids.push(h("button", { class: "btn", type: "button", onclick: () => act("profile-switch", { id: p.id }) }, "Switch to"));
+      kids.push(h("button", { class: "btn quiet", type: "button", onclick: () => {
+        renameId = p.id; renderProfiles();
+        setTimeout(() => { const i = $("rename-input"); if (i) { i.focus(); i.select(); } }, 0);
+      } }, "Rename"));
+      if (p.id !== "default" && !AstraPlay.isVodka()) kids.push(h("button", { class: "btn quiet danger", type: "button", onclick: () => { profileDeleteId = p.id; renderProfiles(); } }, "Remove"));
+    }
+    if (p.id === profileDeleteId && !AstraPlay.isVodka()) {
+      kids.push(h("div", { class: "rowconfirm" },
+        h("p", null, [h("b", null, "Delete profile “" + p.name + "”? "), "Its saves folder is deleted too. This cannot be undone."]),
+        h("div", { class: "row" }, h("button", { class: "btn danger", type: "button", onclick: () => { const id = p.id; profileDeleteId = ""; act("profile-delete", { id }); } }, "Delete profile"),
+          h("button", { class: "btn", type: "button", onclick: () => { profileDeleteId = ""; renderProfiles(); } }, "Cancel"))));
+    }
     return h("li", null, kids);
   });
   fill($("profile-rows"), rows.length ? rows : h("li", null, h("span", { class: "grow" }, "No profiles yet.")));
+  if (draft !== null) {
+    const inp = $("rename-input");
+    if (inp) { inp.value = draft; inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  }
   renderProfileConfirm();
 }
 function renderProfileConfirm() {
+  // The confirm now lives in the profile's own row (see renderProfiles).
   const box = $("profile-confirm");
-  if (!profileDeleteId) { box.hidden = true; fill(box); return; }
-  const p = (S.profiles || []).find(x => x.id === profileDeleteId);
-  box.hidden = false;
-  fill(box, h("p", null, [h("b", null, "Delete profile “" + (p ? p.name : "") + "”? "), "Its saves folder is deleted too. This cannot be undone."]),
-    h("div", { class: "row" }, h("button", { class: "btn danger", type: "button", onclick: () => { const id = profileDeleteId; profileDeleteId = ""; act("profile-delete", { id }); } }, "Delete profile"),
-      h("button", { class: "btn", type: "button", onclick: () => { profileDeleteId = ""; renderProfileConfirm(); } }, "Cancel")));
+  if (box) { box.hidden = true; fill(box); }
 }
 function renderProfileMenu() {
   const list = S.profiles || [];
@@ -1402,42 +1926,49 @@ function fmtWhen(t) {
 }
 function fmtSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
 function renderSaves() {
-  const cur = $("saves-current"), cs = S.current_save;
-  cur.textContent = cs
+  const vodka=AstraPlay.isVodka(), cur = $("saves-current"), cs = vodka?S.vodka.current_save:S.current_save;
+  cur.textContent = (vodka?"Vodka · ":"CNF · ") + (cs
     ? "Current save: " + fmtWhen(cs.time) + " · " + fmtSize(cs.size) + ". Backing up keeps dated copies you can restore below."
-    : "No save yet for this profile — the first launch creates one. Backing up keeps dated copies you can restore later.";
+    : "No save yet for this profile — the first launch creates one. Backing up keeps dated copies you can restore later.");
   const tg = $("autobackup-toggle");
   if (tg) tg.checked = !!S.settings.auto_backup;
   const cgtg = $("checkpoint-toggle");
   if (cgtg) cgtg.checked = !!S.settings.checkpoint_backups;
   const btn = $("backup-btn");
-  if (btn) btn.disabled = S.job.running;
-  const rows = (S.snapshots || []).map(sn => {
+  if (btn) btn.disabled = settingsBusy()||!S.can_run||AstraPlay.disconnected();
+  const rows = (vodka?S.vodka.snapshots||[]:S.snapshots||[]).map(sn => {
     const label = sn.kind === "auto" ? "Auto-backup" : sn.kind === "manual" ? "Manual backup" : sn.kind === "checkpoint" ? "Checkpoint" : "Before restore";
     return h("li", null,
       h("div", { class: "grow" }, h("b", null, fmtWhen(sn.time) + " · " + label), h("small", null, fmtSize(sn.size))),
       sn.archived ? h("span", { class: "tagline" }, "Archived") : null,
       h("button", { class: "btn quiet", type: "button", title: sn.archived ? "Archived snapshots are never pruned. Unarchive to let the newest-20 rule apply again." : "Archive: exempt this backup from auto-pruning forever",
-        onclick: () => act("archive-save", { id: sn.id, archived: !sn.archived }) }, sn.archived ? "Unarchive" : "Archive"),
-      h("button", { class: "btn", type: "button", disabled: S.job.running || null,
-        onclick: () => { saveConfirmId = sn.id; renderSaveConfirm(); } }, "Restore"));
+        disabled: settingsBusy(), onclick: () => runtimeSave("archive",{id:sn.id,archived:!sn.archived}) }, sn.archived ? "Unarchive" : "Archive"),
+      h("button", { class: "btn", type: "button", disabled: settingsBusy() || null,
+        onclick: () => { saveConfirmId = sn.id; saveConfirmContext=saveContext(); renderSaveConfirm(); } }, "Restore"));
   });
   fill($("snapshot-rows"), rows.length ? rows : h("li", null, h("span", { class: "grow" }, "No backups yet. One click above — or the automatic one before each launch — starts the list.")));
-  renderSaveConfirm();
+  renderSaveConfirm();renderSaveSync();
 }
 function renderSaveConfirm() {
   const box = $("save-confirm");
-  if (!saveConfirmId) { box.hidden = true; fill(box); return; }
-  const sn = (S.snapshots || []).find(x => x.id === saveConfirmId);
+  if (!saveConfirmId || saveConfirmContext!==saveContext()) { saveConfirmId=""; box.hidden = true; fill(box); return; }
+  const sn = (AstraPlay.isVodka()?S.vodka.snapshots||[]:S.snapshots||[]).find(x => x.id === saveConfirmId);
+  if(!sn){saveConfirmId="";box.hidden=true;fill(box);return;}
   box.hidden = false;
   fill(box, h("p", null, [h("b", null, "Restore saves from " + (sn ? fmtWhen(sn.time) : "") + "? "),
       "Your current saves are backed up first, so this can be undone. The game must be stopped."]),
     h("div", { class: "row" },
-      h("button", { class: "btn danger", type: "button", onclick: () => { const id = saveConfirmId; saveConfirmId = ""; act("restore-save", { id }); } }, "Restore saves"),
+      h("button", { class: "btn danger", type: "button", disabled: settingsBusy(), onclick: () => { if(saveConfirmContext!==saveContext())return;const id = saveConfirmId; saveConfirmId = ""; runtimeSave("restore",{id}); } }, "Restore saves"),
       h("button", { class: "btn", type: "button", onclick: () => { saveConfirmId = ""; renderSaveConfirm(); } }, "Cancel")));
 }
 function renderChecks() {
-  const rows = S.checks.map(c => h("li", null, h("span", { class: "tagline" + (c.state === "ok" ? "" : " warn") }, c.state === "ok" ? "Ready" : "To do"),
+  if (S.checks.every(c => c.state === "ok")) {
+    fill($("checks"), h("li", null, h("span", { class: "sdot", title: "Ready" }),
+      h("div", { class: "grow" }, h("b", null, "All set — game, CNF and saves are ready."))));
+    applyLang();
+    return;
+  }
+  const rows = S.checks.map(c => h("li", null, h("span", { class: "sdot" + (c.state === "ok" ? "" : " warn"), title: c.state === "ok" ? "Ready" : "To do" }),
     h("div", { class: "grow" }, h("b", null, c.title), h("small", null, c.detail))));
   const game = S.checks.find(c => c.id === "game");
   if (game && game.state !== "ok" && !S.job.running) {
@@ -1483,13 +2014,17 @@ function renderChecks() {
 // ---------------------------------------------------------------- Settings
 let saveTimer = 0;
 function change(patch) {
+  if (AstraPlay.isVodka()) {
+    if (!S.sample) settingsAction("shared-settings",patch).then(result=>{if(result&&!result.message&&Object.hasOwn(patch,"language"))location.reload()});
+    return;
+  }
   Object.assign(S.settings, patch);
   const langChanged = Object.prototype.hasOwnProperty.call(patch, "language");
   render();
   if (S.sample) return;
   clearTimeout(saveTimer);
   savePending = true;
-  saveTimer = setTimeout(async () => { try { S = (await call("settings", S.settings)).state; renderSummary(); renderPlay(); renderVerdicts(); renderChecks(); if (langChanged) location.reload(); } catch (err) { toast(err.message); } savePending = false; }, 250);
+  saveTimer = setTimeout(async () => { try { S = (await call("settings", S.settings)).state; renderSummary(); renderPlay(); renderVerdicts(); renderChecks(); if (langChanged) location.reload(); } catch (err) { toast(err.message); try { S = await call("state"); render(); } catch (_) {} } savePending = false; AstraPlay.paint(); renderRuntimeSelector(); }, 250);
 }
 function valueOf(f, s) { return s[f.key]; }
 function patchFor(f, raw) { return { [f.key]: f.type === "int" ? Number(raw) : raw }; }
@@ -1508,21 +2043,22 @@ function control(f, s, off) {
   }
   // a typed character must not rebuild the field under the cursor: only what follows from it is painted again
   const input = h("input", { type: "text", id, value: s[f.key], placeholder: f.placeholder, spellcheck: "false", autocomplete: "off", disabled: off, "aria-label": f.label,
-    oninput: e => { S.settings[f.key] = e.target.value; softChange(); } });
+    oninput: e => { if(!AstraPlay.isVodka()){S.settings[f.key] = e.target.value; softChange();} },
+    onchange: e => {if(AstraPlay.isVodka())settingsAction("shared-settings",{[f.key]:e.target.value});} });
   if (f.kind !== "path" && f.kind !== "file") return input;
   const v = verdictFor(f);
-  return [input, h("button", { class: "btn", type: "button", disabled: off, onclick: () => act("browse", { key: f.key }) }, icon("folder"), f.kind === "file" ? "Choose" : "Browse"),
+  return [input, h("button", { class: "btn", type: "button", disabled: off, onclick: () => AstraPlay.isVodka()?settingsAction("vodka-browse",{key:f.key}):act("browse", { key: f.key }) }, icon("folder"), f.kind === "file" ? "Choose" : "Browse"),
     v ? h("span", { class: "verdict", "data-state": v.state }, v.detail) : null];
 }
 function verdictFor(f) {
   if (f.key === "avatar") {
-    if (S.avatar && S.settings.avatar.trim()) return { state: "ok", detail: "In use: " + S.avatar };
-    if (S.settings.avatar.trim()) return { state: "todo", detail: "No PNG, JPEG or WebP picture at this path." };
+    if (S.avatar && (S.settings.avatar || "").trim()) return { state: "ok", detail: "In use: " + S.avatar };
+    if ((S.settings.avatar || "").trim()) return { state: "todo", detail: "No PNG, JPEG or WebP picture at this path." };
     return { state: "", detail: "None chosen: the tile key art is shown." };
   }
   if (f.key === "background") {
     if (S.background) return { state: "ok", detail: "In use: " + S.background };
-    if (S.settings.background.trim()) return { state: "todo", detail: "No PNG, JPEG or WebP picture at this path." };
+    if ((S.settings.background || "").trim()) return { state: "todo", detail: "No PNG, JPEG or WebP picture at this path." };
     return { state: "", detail: "None chosen: the page draws its own art behind PLAY." };
   }
   const c = f.check && S.checks.find(c => c.id === f.check);
@@ -1533,7 +2069,7 @@ function softChange() {
   if (S.sample) return;
   clearTimeout(saveTimer);
   savePending = true;
-  saveTimer = setTimeout(async () => { try { S = (await call("settings", S.settings)).state; renderSummary(); renderPlay(); renderVerdicts(); renderChecks(); } catch (err) { toast(err.message); } savePending = false; }, 500);
+  saveTimer = setTimeout(async () => { try { S = (await call("settings", S.settings)).state; renderSummary(); renderPlay(); renderVerdicts(); renderChecks(); } catch (err) { toast(err.message); } savePending = false; AstraPlay.paint(); renderRuntimeSelector(); }, 500);
 }
 function renderVerdicts() {
   for (const g of GROUPS) for (const f of g.fields) {
@@ -1541,9 +2077,209 @@ function renderVerdicts() {
     if (v) { el.dataset.state = v.state; el.textContent = v.detail; }
   }
 }
+let settingsWorking=false, settingsViewKey="";
+// One projection of the server state for Play, Updates and Settings.
+// Changing the view in the Updates sheet never changes the launch preference.
+function runtimeName(id) {
+  return {cnf:"CNF", vodka:"Vodka", launcher:"CNF Launcher"}[id];
+}
+function buildLabel(id) {
+  if(id==="launcher")return "v"+(S.launcher_version||"—").replace(/^v/,"");
+  if(id==="vodka"){
+    const cfg=S.vodka?.config||{};
+    return cfg.tag||(cfg.folder?"External":"Set up");
+  }
+  return S.version&&S.version!=="not detected"?S.version:"Set up";
+}
+function runtimeStatus(id) {
+  if(id==="vodka"){
+    const v=S.vodka;
+    if(!v?.supported)return "Windows only";
+    if(v.ready)return "Ready to play";
+    return {direct3d:"Needs Direct3D",game:"Choose game folder",folder:"Choose Vodka folder"}[v.setup]||"Setup needed";
+  }
+  const missing=k=>S.checks?.find(c=>c.id===k)?.state!=="ok";
+  return missing("game")?"Choose game folder":missing("larp")?"Choose CNF folder":"Ready to play";
+}
+function syncSummary() {
+  const info=S.save_sync||{};
+  if(info.error)return "Sync needs attention";
+  if(info.mode==="auto"&&info.reviewed===false)return "Auto sync paused";
+  if(info.mode==="manual"&&info.reviewed===false)return "Manual sync paused";
+  return {auto:"Automatic story sync",manual:"Manual story sync"}[info.mode]||"Independent saves";
+}
+function syncRequirements() {
+  const formats=S.save_sync?.formats;
+  if(!formats)return "This pair of runtime versions hasn’t been reviewed for story sync.";
+  return "Story sync requires CNF "+formats.cnf.join(" or ")+" and managed Vodka "+formats.vodka.join(" or ")+".";
+}
+function syncWarning(id,version) {
+  const sync=S.save_sync;
+  if(!sync?.reviewed||!["auto","manual"].includes(sync.mode)||!version||sync.formats?.[id]?.includes(version))return "";
+  return sync.mode==="auto"?"This version will pause automatic story sync. Choose Independent in Settings to play separately.":
+    "This version will pause manual story transfers. Both sets of saves stay in place.";
+}
+function releaseFor(id, offline=false) {
+  const name=runtimeName(id),u=(id==="vodka"?S.vodka?.update:id==="launcher"?S.self_update:S.update)||{};
+  const target=u.latest?name+" "+u.latest:name;
+  const known=id==="launcher"||buildLabel(id).startsWith("v");
+  const status=offline?"offline":u.status||"idle";
+  const available=status==="available"&&known&&!!u.latest;
+  const busy=["checking","downloading","verifying","installing","dependencies"].includes(status);
+  const labels={
+    available:available?target+" available":u.latest?"Review "+target:"Check "+name+" releases",
+    downloaded:target+" verified", checking:"Checking "+name+" updates",
+    downloading:"Downloading "+name, verifying:"Verifying "+name, installing:"Installing "+name,
+    dependencies:"Setting up Direct3D", error:name+" update failed", offline:"Update status unavailable",
+    uptodate:known?name+" is up to date":"Check "+name+" releases", idle:"Check "+name+" updates"
+  };
+  const title=labels[status]||labels.idle;
+  const current=status==="uptodate"&&known;
+  const detail=offline?"Reconnect to check releases. The details below may be out of date.":
+    status==="idle"&&id==="vodka"&&!u.message?"Check the official portable release when you’re ready.":
+    status==="available"&&!known&&id==="vodka"?"The installed version is unknown. A managed copy uses a new folder.":
+    u.message||"No release check yet.";
+  const sub=offline?"Review last known versions":status==="error"?"Review and retry":
+    status==="downloaded"?"Review installation":busy?"View progress":"Review updates";
+  return {id,name,u,status,title,current,available,detail,busy,sub,notice:available||status==="downloaded"};
+}
+
+function settingsKey(){return JSON.stringify([AstraPlay.isVodka(),!!S?.job?.running,!!S?.job?.starting,["checking","downloading","installing","dependencies"].includes(S?.vodka?.update?.status),["downloading","verifying","installing"].includes(S?.update?.status)]);}
+function refreshRuntimeSettings(){if($("main").dataset.page!=="settings")return;if(settingsViewKey!==settingsKey())renderSettings();else{renderRuntimeSelector();renderVodkaDependencies();}renderSaves();renderSystemCard();}
+function settingsBusy(){return settingsWorking||savePending||!!(S?.job?.running||S?.job?.starting)||["checking","downloading","installing","dependencies"].includes(S?.vodka?.update?.status)||["downloading","verifying","installing"].includes(S?.update?.status);}
+async function settingsAction(path,body){
+  if(settingsWorking||settingsBusy()||!S.can_run)return null;
+  settingsWorking=true;
+  renderRuntimeSelector();renderVodkaDependencies();
+  try{return await act(path,body)}finally{settingsWorking=false;renderSettings();renderSaves();}
+}
+function saveContext(){return (AstraPlay.isVodka()?"vodka":"cnf")+":"+S.settings.active_profile;}
+let syncReview=null,syncReviewContext="";
+function renderSaveSync(){
+  const box=$("save-sync-controls");
+  box.hidden=!S.vodka?.supported;
+  if(box.hidden)return;
+  const mode=S.save_sync?.mode||"independent",pid=S.settings.active_profile,off=settingsBusy()||!S.can_run;
+  const context=JSON.stringify([pid,mode,S.version,S.vodka?.config?.folder,S.vodka?.config?.tag,S.settings.larp_dir]);
+  const blocked=S.save_sync?.reviewed===false;
+  if(syncReviewContext!==context){syncReview=null;syncReviewContext=context;}
+  const pick=(id,label)=>h("button",{class:"btn"+(mode===id?" light":""),type:"button",disabled:off||(blocked&&id!=="independent"),"aria-pressed":String(mode===id),
+    onclick:async()=>{if(id==="auto"&&!await confirmAction({title:"Enable automatic sync?",detail:"Story progression will be checked before Play. Conflicting changes pause the launch until you choose which progress to keep.",accept:"Enable automatic sync",note:"Previous destination saves are retained. Graphics settings stay separate."}))return;if(settingsBusy()||S.settings.active_profile!==pid)return;syncReview=null;await settingsAction("save-sync",{action:"mode",mode:id,profile_id:pid});}},label);
+  const review=async()=>{
+    if(settingsBusy()||S.settings.active_profile!==pid)return;
+    syncReview=null;
+    const result=await settingsAction("save-sync",{action:"inspect",profile_id:pid});
+    if(result?.sync&&result.sync.profile_id===S.settings.active_profile){syncReview=result.sync;syncReviewContext=context;}
+    renderSaveSync();
+  };
+  const items=[h("h3",null,"Shared progression"),h("p",{class:"opt-note"},"Optional story-save sync between CNF and Vodka for this profile. Runtime graphics settings, caches and storage stay separate."),
+    h("p",{class:"opt-note"},(S.profiles.find(p=>p.id===pid)?.name||"This profile")+" · CNF "+buildLabel("cnf")+" · Vodka "+buildLabel("vodka")),
+    S.save_sync?.error?h("p",{class:"opt-note",role:"alert"},S.save_sync.error):null,
+    blocked?h("p",{class:"opt-note",role:"status"},syncRequirements()):null,
+    h("div",{class:"row"},pick("independent","Independent"),pick("manual","Manual"),pick("auto","Automatic")),
+    h("p",{class:"opt-note"},mode!=="independent"&&blocked?"Sync paused. Choose Independent to play separately.":mode==="auto"?"Checks and transfers before Play. Conflicts block launch until resolved.":mode==="manual"?"Transfer only when you explicitly choose a source.":"Separate playthroughs. Nothing is copied automatically."),
+    mode!=="independent"&&!blocked?h("button",{class:"btn",type:"button",disabled:off,onclick:review},"Check progress"):null];
+  if(mode!=="independent"&&!blocked&&syncReview){
+    const r=syncReview, label={same:"Progress matches.",cnf:"CNF has the only changed or available progression.",vodka:"Vodka has the only changed or available progression.",conflict:"Different progress on both sides. Choose which to keep."}[r.direction];
+    items.push(h("p",{class:"opt-note"},label));
+    const transfer=(source,destination)=>h("button",{class:"btn",type:"button",disabled:off||!r.hashes[source],onclick:async()=>{
+      if(!await confirmAction({title:"Transfer story progression?",detail:"Copy your selected profile’s story saves to the other runtime.",source:source==="cnf"?"CNF":"Vodka",destination:destination==="cnf"?"CNF":"Vodka",accept:"Transfer saves",note:"The previous destination save tree is retained. Graphics settings and caches stay separate."}))return;
+      if(S.settings.active_profile!==pid||syncReview!==r||syncReviewContext!==context)return;
+      syncReview=null;await settingsAction("save-sync",{action:"transfer",source,profile_id:pid,hashes:r.hashes});renderSaveSync();
+    }},source==="cnf"?"CNF → Vodka":"Vodka → CNF");
+    items.push(h("div",{class:"row"},transfer("cnf","vodka"),transfer("vodka","cnf")));
+    for(const [runtime,backups] of Object.entries(r.backups||{})){
+      if(!backups.length)continue;
+      items.push(h("p",{class:"opt-note"},runtime.toUpperCase()+" · "+backups.length+" retained sync backup(s). Latest: "+fmtWhen(backups[0].time)),
+        h("div",{class:"row"},h("button",{class:"btn",type:"button",onclick:()=>copyText(backups[0].path,"Backup folder path copied.")},"Copy backup folder path")));
+    }
+  }
+  fill(box,items);
+}
+function runtimeSave(action,body){
+  if(settingsBusy()||!S.can_run||AstraPlay.disconnected())return;
+  const profile_id=S.settings.active_profile;
+  if(AstraPlay.isVodka())return settingsAction("vodka-save",{...body,action,profile_id});
+  const path={backup:"backup-saves",archive:"archive-save",restore:"restore-save"}[action];
+  return act(path,{...body,profile_id});
+}
+function renderRuntimeSelector(){
+  const active=AstraPlay.isVodka()?"vodka":"cnf";
+  const disabled=settingsBusy()||!S.can_run||S.sample||AstraPlay.disconnected();
+  const option=id=>{
+    const selected=id===active,supported=id==="cnf"||S.vodka?.supported;
+    return h("button",{type:"button",class:"runtime-choice",id:"settings-"+id,
+      disabled:disabled||!supported,"aria-pressed":String(selected),
+      onclick:()=>{if(!selected)AstraPlay.selectRuntime(id)}},
+      h("b",null,runtimeName(id)+" · "+buildLabel(id)),
+      h("span",null,runtimeStatus(id)),
+      selected?h("span",{class:"selected-mark","aria-hidden":"true"},"✓"):null);
+  };
+  const box=$("runtime-settings-selector");
+  const next=h("div",{class:"runtime-row",role:"group","aria-label":"Selected runtime"},option("cnf"),option("vodka"));
+  const guide=h("p",{class:"opt-note"},S.vodka?.supported?
+    "Game folder and profiles are shared. Each runtime keeps its own launch options, saves and cache.":
+    "Vodka is currently available on Windows only.");
+  // A periodic state poll should not steal focus from the selector.
+  const key=JSON.stringify([active,disabled,buildLabel("cnf"),buildLabel("vodka"),runtimeStatus("cnf"),runtimeStatus("vodka"),S.vodka?.supported]);
+  if(box.dataset.key===key)return;
+  const focus=box.contains(document.activeElement)?document.activeElement.id:"";
+  fill(box,h("h2",{class:"label"},"Runtime"),next,guide);
+  box.dataset.key=key;
+  if(focus&&$(focus)&&!$(focus).disabled)$(focus).focus({preventScroll:true});
+}
+function renderVodkaDependencies(){
+  const box=$("vodka-settings-dependencies"),vodka=AstraPlay.isVodka();
+  box.hidden=!vodka;if(!vodka)return;
+  const v=S.vodka,info=releaseFor("vodka",AstraPlay.disconnected());
+  const off=settingsBusy()||!S.can_run||AstraPlay.disconnected();
+  const go=()=>AstraPlay.fromSettings("updates");
+  const setup=()=>v.setup==="game"?$("groups").scrollIntoView({block:"start"}):AstraPlay.fromSettings("setup");
+  fill(box,h("h2",{class:"label"},"Vodka installation"),
+    h("p",{class:"opt-note"},v.ready?"Ready to launch.":v.reason||runtimeStatus("vodka")),
+    h("p",{class:"opt-note"+(info.available?" has-release":"")},info.title),
+    h("div",{class:"row"},
+      !v.ready?h("button",{class:"btn",type:"button",disabled:off,onclick:setup},
+        v.setup==="game"?"Choose game folder":v.setup==="direct3d"?"Review Direct3D setup":"Set up Vodka"):null,
+      h("button",{class:"btn",type:"button",onclick:go},"Review updates")),
+    h("p",{class:"opt-note"},"Use Vodka’s official launcher for optional graphics components."));
+}
+function vodkaSettingsGroups(s){
+  const v=S.vodka.config,off=settingsBusy()||!S.can_run;
+  const field=(label,help,...controls)=>h("div",{class:"field"},h("div",{class:"lbl"},h("b",null,label),h("small",null,help)),h("div",{class:"ctl"},controls));
+  const choice=(key,label,options)=>{
+    const id="f-vodka-"+key,apply=e=>settingsAction("vodka-config",{[key]:e.target.value});
+    if(key!=="resolution")return h("div",{class:"seg",role:"radiogroup","aria-label":label},
+      options.map(([value,name])=>h("label",null,h("input",{type:"radio",id:id+"-"+value,name:id,value,checked:value===v[key],disabled:off,onchange:apply}),h("span",null,name))));
+    const el=h("select",{id,disabled:off,"aria-label":label,onchange:apply},
+      options.map(([value,name])=>h("option",{value,selected:value===v[key]},name)));
+    el.value=v[key];
+    return h("span",{class:"launch-select"},el);
+  };
+  const folder=h("input",{type:"text",id:"f-vodka-folder",value:v.folder||"",placeholder:"Folder containing vodka.exe",disabled:off,spellcheck:"false"});
+  const shared=(f)=>h("div",{class:"field",id:"field-"+f.key},h("div",{class:"lbl"},h("b",null,f.label),f.help?h("small",null,f.help):null),h("div",{class:"ctl"},control(f,s,off)));
+  return [
+    h("section",null,h("h2",{class:"label"},"Folders"),shared(GROUPS[0].fields[0]),field("Vodka folder","Choose a separate folder containing vodka.exe.",folder,h("button",{class:"btn",type:"button",disabled:off,onclick:()=>settingsAction("vodka-config",{folder:folder.value})},"Use folder"),h("button",{class:"btn",type:"button",disabled:off,onclick:()=>settingsAction("vodka-browse",{key:"vodka_dir"})},"Browse"))),
+    h("section",null,h("h2",{class:"label"},"Launch defaults"),
+      field("Console profile","Applies at the next Vodka launch.",choice("console","Console profile",[["s","Series S"],["x","Series X"]])),
+      field("Frame rate","Vodka FPS target.",choice("fps","Frame rate",[["30","30 fps"],["40","40 fps"],["60","60 fps"]])),
+      field("Resolution","Leave at runtime default or choose a supported display size.",choice("resolution","Resolution",[["","Runtime default"],...["1280x720","1920x1080","2560x1440","3440x1440","3840x2160"].map(x=>[x,x])])),
+      h("p",{class:"opt-note"},"Advanced graphics, upscaling, controls and rendering are owned by Vodka’s F10 menu.")),
+    h("section",null,h("h2",{class:"label"},"Launcher"),GROUPS.find(g=>g.title==="Launcher").fields.filter(f=>!f.when||f.when(s)).map(shared))
+  ];
+}
 function renderSettings() {
-  const s = S.settings;
-  $("settings-where").textContent = "Changes are saved as you make them. The game keeps its own picture choices in its F10 menu while playing; these are the options read before it starts.";
+  const s = S.settings, vodka=AstraPlay.isVodka();
+  if(settingsViewKey&&JSON.parse(settingsViewKey)[0]!==vodka){saveConfirmId="";profileDeleteId="";optMode="";}
+  settingsViewKey=settingsKey();
+  renderRuntimeSelector();renderVodkaDependencies();
+  $("cnf-optimize-block").hidden=vodka;
+  if(vodka){
+    $("settings-where").textContent="Vodka launch defaults save automatically. Use F10 for in-game graphics settings.";
+    fill($("groups"),vodkaSettingsGroups(s));
+    renderSummary();return;
+  }
+  $("settings-where").textContent = "CNF launch defaults save automatically. Use F10 for in-game graphics settings.";
   fill($("groups"), GROUPS.map(g => h("section", null, h("h2", { class: "label" }, g.title),
     g.fields.filter(f => !f.when || f.when(s)).map(f =>
       h("div", { class: "field", id: "field-" + f.key },
@@ -1551,7 +2287,7 @@ function renderSettings() {
         h("div", { class: "ctl" }, control(f, s, false)))))));
   renderSummary(); renderOptConfirm();
 }
-function commandText() { const c = S.sample ? localCommand(S.settings) : S.command; return c ? c.map(quote).join(" ") : ""; }
+function commandText() { const c = AstraPlay.isVodka()?S.vodka.command:S.sample ? localCommand(S.settings) : S.command; return c ? c.map(quote).join(" ") : ""; }
 function renderSystemCard() {
   const rowsEl = $("system-rows");
   if (!rowsEl) return;
@@ -1559,22 +2295,22 @@ function renderSystemCard() {
   const gb = g.detected ? Math.round(g.vram_mb / 1024 * 10) / 10 : 0;
   const discordOn = !!(S.settings && S.settings.discord_enabled && S.settings.discord_client_id);
   const rows = [
-    ["Version", S.version || ""],
+    ["Launcher", "v" + (S.launcher_version || "")],
+    ["Version", (AstraPlay.isVodka()?"Vodka ":"CNF ")+buildLabel(AstraPlay.isVodka()?"vodka":"cnf")],
     ["Platform", S.platform === "linux" ? "Linux" : "Windows"],
     ["Graphics", g.detected ? `${g.name} · ${gb} GB` : "Not detected"],
     ["Controller", S.input && S.input.controller ? "Connected" : "Not detected"],
     ["Discord", discordOn ? "On" : "Off"],
   ];
   fill(rowsEl, rows.map(([k, v]) => [h("dt", null, k), h("dd", null, v)]));
-  fill($("system-checks"), (S.checks || []).map(c => h("li", null,
-    h("span", { class: "tagline" + (c.state === "ok" ? "" : " warn") }, c.state === "ok" ? "Ready" : "To do"),
-    h("div", { class: "grow" }, h("b", null, c.title), h("small", null, c.detail)))));
 }
 function renderSummary() {
   const s = S.settings;
-  fill($("summary"), facts(s).map(([k, v]) => [h("dt", null, k), h("dd", null, v)]));
-  $("cmd").textContent = commandText() || "Choose the game folder and the command appears here.";
-  fill($("notes"), notes(s, S.checks).map(n => h("li", null, n)));
+  const vodka=AstraPlay.isVodka(),cfg=vodka?S.vodka.config:null;
+  const data=vodka?[["Runtime","Vodka"],["Profile","Series "+cfg.console.toUpperCase()],["Frame rate",cfg.fps+" fps"],["Resolution",cfg.resolution||"Runtime default"]]:facts(s);
+  fill($("summary"), data.map(([k, v]) => [h("dt", null, k), h("dd", null, v)]));
+  $("cmd").textContent = commandText() || (vodka?"Complete Vodka setup to preview the command.":"Choose the game folder and the command appears here.");
+  fill($("notes"), (vodka?(S.vodka.ready?[]:[S.vodka.reason]):notes(s, S.checks)).map(n => h("li", null, n)));
 }
 
 // ---------------------------------------------------------------- the frame around the pages
@@ -1587,20 +2323,22 @@ function route() {
   const name = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "play";
   for (const p of PAGES) $("page-" + p).hidden = p !== name;
   for (const a of document.querySelectorAll("#nav a")) a.getAttribute("href") === "#" + name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
-  $("main").dataset.page = name; $("scroll").scrollTop = 0; menu(false); tone(); chip();
+  $("main").dataset.page = name; $("app").dataset.modernSettings = name==="play"?"false":"true"; $("scroll").scrollTop = 0; menu(false); tone(); chip();
   paintArt();
+  AstraPlay.paint();
+  if(name==="settings"){renderSettings();renderSaves();renderSystemCard();applyLang();}
   $("lang-toggle").style.display = name === "play" ? "flex" : "none";
 }
 function render() {
   $("build").textContent = "CNF Launcher, starting larp " + S.version + (S.can_run ? "." : S.sample ? ". Sample data." : ". Preview: nothing is started.");
   renderPlay(); renderSettings(); renderChecks(); renderUpdate(); renderProfiles(); renderProfileMenu(); renderSaves();
-  $("log").textContent = S.log.join("\n");
+  flushLog();
   applyLang();
 }
 function listen() {   // the game's output and the state, as the server sends them
   const es = new EventSource("/api/events");
   es.addEventListener("log", e => logLines(JSON.parse(e.data)));
-  es.addEventListener("state", e => { const log = S.log; S = JSON.parse(e.data); S.log = log; renderPlay(); renderSummary(); renderChecks(); renderUpdate(); });
+  es.addEventListener("state", e => { const log = S.log; S = JSON.parse(e.data); S.log = log; renderPlay(); renderSummary(); renderChecks(); renderUpdate(); refreshRuntimeSettings(); AstraPlay.refreshPanel(); });
 }
 document.addEventListener("click", e => {
   const open = e.target.closest("[data-open]"), item = e.target.closest("[data-menu]");
@@ -1669,13 +2407,26 @@ cropBox.addEventListener("pointerdown", e => { crop.drag = { x: e.clientX, y: e.
 cropBox.addEventListener("pointermove", e => { if (!crop.drag) return; crop.x = crop.drag.ox + (e.clientX - crop.drag.x); crop.y = crop.drag.oy + (e.clientY - crop.drag.y); layoutCrop(false); });
 cropBox.addEventListener("pointerup", () => { crop.drag = null; });
 cropBox.addEventListener("pointercancel", () => { crop.drag = null; });
-$("avatar-img").addEventListener("error", e => { const i = e.target; if (!i.dataset.fbk) { i.dataset.fbk = "1"; i.src = "assets/logo.svg"; } });
+for (const id of ["avatar-img", "pm-avatar"]) {
+  const el = $(id);
+  if (el) el.addEventListener("error", () => {
+    const step = el.dataset.fbk || "";
+    el.dataset.fbk = step === "" ? "1" : step === "1" ? "2" : "3";
+    el.src = step === "" ? "tile.jpg" : step === "1" ? "assets/logo.svg" : "logo.svg";
+  });
+}
 for (const b of document.querySelectorAll("#lang-toggle button")) b.addEventListener("click", () => {
   if (S && S.settings && S.settings.language !== b.dataset.lang) change({ language: b.dataset.lang });
 });
-$("backup-btn").addEventListener("click", () => act("backup-saves", {}));
+$("backup-btn").addEventListener("click", () => runtimeSave("backup",{}));
 $("autobackup-toggle").addEventListener("change", e => change({ auto_backup: e.target.checked }));
 $("checkpoint-toggle").addEventListener("change", e => change({ checkpoint_backups: e.target.checked }));
+$("mfg-toggle").addEventListener("change", e => change({ mfg_unlocker: e.target.checked }));
+$("pic-toggle").addEventListener("click", () => {
+  picOpen = !picOpen;
+  try { localStorage.setItem("cnf-pic-open", picOpen ? "1" : "0"); } catch (e) { /* ignore */ }
+  renderPictureSettings();
+});
 $("shot").addEventListener("load", e => {   // how bright the capture is where the words sit
   const c = document.createElement("canvas"); c.width = 32; c.height = 18;
   const g = c.getContext("2d"); g.drawImage(e.target, 0, 0, 32, 18);
@@ -1784,13 +2535,853 @@ function paintArt() { paintScene($("art"), "dusk", 20261127, { big: true, sun: .
 let sizing = 0;
 window.addEventListener("resize", () => { clearTimeout(sizing); sizing = setTimeout(paintArt, 120); });
 
+
+const AstraPlay = (() => {
+  const host=document.createElement("div"); host.id="astra-play-host"; host.hidden=true;
+  document.body.append(host); const shadow=host.attachShadow({mode:"open"});
+  shadow.innerHTML = `<style>:host {
+  color-scheme:dark;
+  --bg:#121116; --surface:#1c1b22; --ink:#f7f6fa; --sub:#bbb9c5; --dim:#9e9aa9;
+  --line:rgba(231,218,247,.14); --accent:#ff9685; --green:#70e0b5; --edge:clamp(26px,5.2vw,94px);
+  font:16px/1.44 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+}
+* {box-sizing:border-box}
+.astra-shell {margin:0; color:var(--ink); background:var(--bg);display:grid;grid-template-rows:auto 1fr auto;min-height:100vh;min-height:100dvh}
+button,select,input {font:inherit;color:inherit}
+button {padding:0; margin:0; border:0; background:none; cursor:pointer;font-weight:550;display:inline-flex;align-items:center;gap:10px;justify-content:center;user-select:none;text-align:left}
+button:disabled,input:disabled,select:disabled {cursor:default;opacity:.53}
+button:focus-visible,input:focus-visible,select:focus-visible {outline:3px solid #ffc291;outline-offset:3px}
+button:active:not(:disabled) {transform:translateY(1px)}
+[hidden]{display:none!important}
+.sheet-icons,.sr-only {position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%)}
+.icon {width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bar,footer {display:flex;align-items:center;padding:0 var(--edge);position:relative;z-index:1;background:#111015}
+.bar {min-height:84px;gap:clamp(24px,3.5vw,56px);border-bottom:1px solid var(--line)}
+.wordmark {display:flex;align-items:center;gap:0;line-height:1;white-space:nowrap}
+.wordmark strong {font:italic 950 30px/1 "Arial Black","Segoe UI Black",sans-serif;letter-spacing:-2px}
+.wordmark strong:after {content:"";display:inline-block;width:5px;height:20px;transform:skew(-15deg);margin:0 2px 0 5px;background:linear-gradient(#ff7399,#ffac70)}
+.wordmark span {font-size:18px;color:var(--sub);font-weight:500;letter-spacing:-.6px}
+nav {display:flex;align-self:stretch;gap:clamp(22px,3vw,46px)}
+.bar button,footer button {color:var(--sub);font-size:15px;line-height:1.3;gap:8px;min-height:40px}
+.bar button:hover,.bar button[aria-current],footer button:hover {color:white}
+nav button {position:relative}
+nav [aria-current]:after {content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--accent)}
+#notice-count {min-width:19px;height:19px;display:grid;place-items:center;background:#59333b;border-radius:6px;color:#ffb7a9;font-size:12px;line-height:1}
+#open-settings,#log-open {margin-left:auto}
+#open-settings .icon {width:19px}
+main {position:relative;isolation:isolate;display:flex;align-items:center;overflow:hidden;min-height:450px;
+  background:radial-gradient(75% 95% at 85% 28%,#633254 0,#281b30 59%,transparent 100%),linear-gradient(120deg,#14131a,#141018)}
+.poster {position:absolute;inset:0 0 0 auto;width:64%;z-index:-1;overflow:hidden;display:flex;justify-content:flex-end;align-items:center;pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent 0%,#000 27%)}
+.poster img {width:100%;height:100%;object-fit:cover;object-position:50% 48%;display:block}
+.poster:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#251b2c 0%,transparent 23%),linear-gradient(0deg,rgba(12,10,16,.38),transparent 17%,transparent 92%,rgba(12,10,16,.12))}
+.play-pane {position:relative;display:flex;flex-direction:column;align-items:stretch;margin:clamp(30px,5vh,72px) 0 clamp(30px,5vh,72px) calc(var(--edge) + 1.5vw);width:clamp(320px,31.5vw,520px);max-width:41%;min-width:0}
+.status-row {display:flex;align-items:center;gap:14px;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+#state {display:flex;align-items:center;gap:9px;font-weight:600;color:var(--green)}
+#state:before,.demo-dot {content:"";width:8px;height:8px;background:currentColor;border-radius:50%}
+#state[data-kind="warn"]{color:#ffb47d}
+#state[data-kind="busy"]{color:#a8cfff}
+.divider {height:13px;border-left:1px solid #605766}
+#profile {align-self:flex-start;justify-content:flex-start;gap:17px;max-width:100%;margin:27px 0 32px;padding:0;border-radius:6px}
+#face {width:clamp(62px,5.6vw,88px);aspect-ratio:1;border-radius:50%;object-fit:cover;border:2px solid #e8d1d950;background:var(--surface);flex:none}
+.player {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
+#profile-name {font-size:clamp(30px,3.3vw,54px);line-height:1.1;letter-spacing:-.04em;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#save-location {font-size:14px;color:var(--sub);font-weight:450}
+#profile .icon {width:23px;color:var(--sub);align-self:center}
+#profile:hover:not(:disabled) .icon,.row-button:hover:not(:disabled) .go {color:var(--accent)}
+.play-button {position:relative;background:linear-gradient(105deg,#ffac7e,#ff788f);border-radius:10px;height:clamp(62px,8.5vh,82px);font-size:24px;letter-spacing:-.4px;font-weight:750;color:#20131a;box-shadow:0 9px 45px -18px #f9668990}
+.play-button:hover:not(:disabled) {filter:brightness(1.07)}
+.play-button>.icon {width:25px;height:25px}
+.play-button.stop {background:#342027;color:#ffaea6;border:1px solid #bd6b74;box-shadow:none}
+.key {position:absolute;right:19px;opacity:.63;display:grid;place-items:center;width:31px;height:24px;border:1px solid currentColor;border-radius:5px}
+.key .icon {width:17px;height:17px}
+#reason {overflow-wrap:anywhere;color:#e6d4cf;font-size:14px;margin-top:12px}
+.row-button {width:100%;display:grid;grid-template-columns:25px minmax(0,1fr) 20px;gap:14px;align-items:center;justify-items:start;padding:22px 3px;color:var(--sub)}
+.row-button > span {display:grid;gap:4px}
+.row-button .go {width:18px;justify-self:end}
+.row-button b {font-weight:600;font-size:16px;color:var(--ink)}
+small,.muted {color:var(--sub);font-weight:400;font-size:14px;line-height:1.45}
+
+footer {min-height:56px;border-top:1px solid var(--line);gap:17px}
+footer button {font-size:13px;color:#d3d0dc}
+.demo-dot {width:7px;height:7px;color:#f6ad77}
+#scenes .icon {width:15px}
+.note {color:var(--dim);font-size:13px}
+dialog {border:1px solid #ffffff21;padding:0;background:var(--surface);color:var(--ink);width:min(508px,calc(100% - 28px));max-width:calc(100% - 28px);max-height:min(88dvh,830px);border-radius:18px;box-shadow:0 32px 96px #0009;overflow:auto;scrollbar-width:thin}
+dialog::backdrop {background:#05050acc;backdrop-filter:blur(5px)}
+.sheet-top {position:sticky;top:0;background:var(--surface);z-index:2;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:23px 26px 18px;border-bottom:1px solid var(--line)}
+h2 {min-width:0;overflow-wrap:anywhere;font-size:24px;line-height:1.2;margin:0;font-weight:690;letter-spacing:-.65px}
+#dismiss {width:36px;height:36px;border-radius:50%;background:#ffffff0e;color:var(--sub);flex:none}
+#dismiss:hover {background:#ffffff20;color:white}
+#content {padding:23px 26px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;overflow-wrap:anywhere}
+p,h3 {margin:0}
+h3 {font-size:18px;letter-spacing:-.3px}
+p {font-size:15px;color:var(--sub)}
+em {color:var(--green);font-style:normal;font-weight:600}
+label {font-size:15px;display:flex;align-items:center;gap:12px;justify-content:space-between}
+label.field {display:grid;justify-content:stretch}
+input:not([type=checkbox]),select {background:#121218;border:1px solid #57515f;border-radius:8px;min-width:0;max-width:100%;padding:9px 11px;min-height:42px;font-size:15px}
+select {width:46%}
+input[type=checkbox] {accent-color:var(--accent);height:20px;width:20px}
+#actions {display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:16px 26px 22px;border-top:1px solid var(--line);flex-wrap:wrap}
+#actions:empty {display:none}
+.btn {font-size:15px;padding:10px 16px;min-height:42px;border:1px solid #ffffff26;border-radius:8px;line-height:1.2;background:#ffffff08;justify-self:start}
+.btn:hover:not(:disabled) {background:#ffffff17}
+.btn.primary {color:#211219;background:var(--accent);border-color:transparent;font-weight:680}
+.btn.primary:hover:not(:disabled) {background:#ffad96}
+.btn.danger {background:#a33449;color:white}
+.item {display:flex;align-items:center;gap:13px;justify-content:flex-start;width:100%;padding:14px;border:1px solid var(--line);border-radius:10px;background:#ffffff04}
+.item img {width:44px;height:44px;border-radius:50%;object-fit:cover}
+.item[data-select]:disabled {opacity:1;border-color:#66dab456;background:#3d98631c}
+#profile:disabled,#open-options:disabled {opacity:.92}
+#profile:disabled .icon,#open-options:disabled .go {visibility:hidden}
+button.item:hover:not(:disabled) {background:#ffffff0e}
+.item .row-text {flex:1;display:grid;gap:2px;min-width:0}
+.item .caption {flex:none;color:var(--green);font-size:13px}
+.sep {border:0;border-top:1px solid var(--line);width:100%;margin:3px 0}
+.error {color:#ffafa3}
+progress {width:100%;accent-color:var(--accent);height:9px;border-radius:4px}
+code,pre {font:13px/1.5 Consolas,monospace;overflow-wrap:anywhere;padding:10px;background:#141419;border-radius:8px;color:#d3d0db;white-space:pre-wrap;margin:0}
+@media (min-width:761px) {
+  .poster {width:min(64%, max(510px, calc(105dvh - 147px))); mask-image:linear-gradient(90deg,transparent,#000 26%)}
+  .poster img {object-position:50% 38%}
+  .poster:after {background:linear-gradient(90deg,rgba(30,23,35,.39),transparent 27%)}
+}
+@media (min-aspect-ratio:21/10) and (min-width:1021px) {
+  .play-pane {margin-left:calc(var(--edge) + 6vw)}
+  .poster {right:4%;mask-image:linear-gradient(90deg,transparent,#000 22%,#000 88%,transparent)}
+}
+@media (max-width:1020px) {
+  .bar {gap:clamp(20px,3.5vw,42px);min-height:70px}
+  .play-pane {margin-left:var(--edge);max-width:40%}
+  .poster {width:min(60%,max(460px,calc(105dvh - 130px)))}
+  #profile {gap:12px}
+  #save-location {font-size:13px}
+  .row-button {padding:17px 2px;gap:9px}
+}
+@media (max-width:760px) {
+  :host {--edge:20px}
+  .wordmark span,#open-settings span,.key,.note {display:none}
+  .bar {gap:0;justify-content:space-between;min-height:62px}
+  .wordmark strong {font-size:24px}
+  .wordmark strong:after {height:17px;width:4px;margin-left:4px}
+  .bar button {font-size:14px}
+  nav {gap:clamp(13px,4vw,30px)}
+  #open-settings {margin-left:0;min-width:32px}
+  main {align-items:flex-end;min-height:auto;background:#17141c}
+  .poster {width:100%;height:clamp(164px,42dvh,410px);inset:0 0 auto;mask-image:linear-gradient(0deg,transparent 0%,#000 29%)}
+  .poster img {object-fit:cover;object-position:50% 5%}
+  .poster:after {background:none}
+  .play-pane {margin:clamp(134px,36dvh,345px) auto 28px;max-width:calc(100% - var(--edge)*2);width:460px}
+  #profile {margin:15px 0 20px;gap:13px}
+  #face {width:54px}
+  #profile-name {font-size:30px}
+  .player {gap:3px}
+  .play-button {height:57px;font-size:22px}
+  .row-button {padding:16px 1px;gap:12px}
+  .row-button span {gap:2px}
+  footer {min-height:49px}
+  .sheet-top,#content,#actions {padding:17px 18px}
+}
+@media (max-height:565px) and (min-width:761px) {
+  .bar {min-height:54px}
+  footer {min-height:42px}
+  main {min-height:350px}
+  .play-pane {margin-top:16px;margin-bottom:16px}
+  #profile {margin:13px 0}
+  #face {width:48px}
+  #profile-name {font-size:26px}
+  .play-button {height:50px}
+  .row-button {padding:12px 2px}
+}
+@media (max-width:400px) {
+  :host {--edge:14px}
+  .wordmark strong {font-size:21px}
+  .bar button {font-size:13px;gap:5px}
+  .status-row {font-size:13px}
+  #notice-count {min-width:16px;height:16px}
+  .btn {font-size:14px;padding:10px 11px}
+  small {font-size:13px}
+}
+@media (prefers-reduced-motion:reduce) {*{scroll-behavior:auto!important;transition:none!important}}
+@media (max-width:760px) and (min-aspect-ratio:4/5) {
+  .poster img {object-position:50% 1%}
+  .poster {height:clamp(205px,56vw,375px)}
+  .play-pane {margin-top:clamp(168px,48vw,306px)}
+}
+@media (max-width:760px) and (max-height:495px) {
+  .poster {display:none}
+  .play-pane {margin:18px auto}
+}
+@media (max-width:760px) and (max-height:690px) {
+  .play-pane {margin-bottom:18px}
+  #profile {margin:12px 0 15px}
+  .row-button {padding-top:13px;padding-bottom:13px}
+}
+
+:host {position:fixed;inset:0;z-index:80;overflow:auto;background:var(--bg)} :host([hidden]){display:none!important} .astra-shell{height:auto;min-height:100%;} #notice-count[hidden]{display:none!important} #feedback{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} @media(max-width:760px){#feedback{display:none}}/* The review control stays clickable. Only confirmed releases use the sunset accent. */
+#review {border-top:1px solid var(--line);padding-bottom:0;color:var(--sub)}
+#review b, #review .go {color:inherit}
+#review:not([data-offer="true"]):hover .go {color:var(--ink)}
+#review[data-offer="true"], .offer {color:var(--accent)}
+#review small {color:var(--dim)}
+#review:focus-visible {outline-offset:6px}
+#notice-count[data-offer="false"] {background:#34333b;color:var(--ink)}
+#review:hover small {color:var(--ink)}
+#review[data-state="checking"] .icon:first-child {opacity:.82}
+.status-row {flex-wrap:wrap;row-gap:6px}
+.runtime-button {font-size:13px;line-height:1.3;gap:10px;border:1px solid #ffffff26;border-radius:8px;padding:6px 10px;min-height:34px;background:#ffffff08;color:var(--ink)}
+.runtime-button:after {content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);color:var(--sub)}
+.runtime-button:hover:not(:disabled){border-color:#ffffff55;background:#ffffff12}
+.runtime-button:disabled{opacity:.8}
+.switches {display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:10px;border:1px solid #ffffff18;background:#141319}
+.choice {position:relative;flex:1;min-width:0;border-radius:7px;font-size:14px;line-height:1.15;padding:10px 8px;color:var(--sub)}
+.choice[aria-pressed="true"]{background:#36333e;color:var(--ink);box-shadow:0 1px 3px #0004}
+.choice:hover{color:#fff}
+.notice-dot{background:var(--sub);width:6px;height:6px;position:absolute;top:6px;right:7px;border-radius:50%}
+.choice[data-offer="true"] .notice-dot{background:var(--accent)}
+.item[data-runner][aria-pressed="true"]{opacity:1;background:#3d98631c;border-color:#66dab456}
+.item[data-runner][aria-pressed="false"] .caption{color:var(--sub)}
+.item[data-runner] .row-text b{font-size:16px}
+#runtime-settings,.btn.plain{background:transparent;border-color:transparent;color:var(--sub)}
+.btn.small,.btn.plain{font-size:14px;min-height:36px;padding:8px 10px}
+.context-line{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:15px;color:var(--ink)}
+.context-line span{text-align:right;color:var(--sub);font-size:14px}
+.context-line b{font-weight:600;min-width:0}
+.fine{font-size:14px;color:var(--sub)}
+#content{gap:15px}
+#content>*{min-width:0}
+#content h3{font-size:18px;line-height:1.25}
+#content h3 + p{margin-top:-7px}
+#content .inline-link{color:var(--sub);font-size:14px}
+#content .btn{max-width:100%}
+#content input[type="text"],#vodka-folder{width:100%}
+#content a.btn{text-decoration:none;text-align:center}
+.snapshot{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-bottom:13px;border-bottom:1px solid var(--line)}
+.snapshot>div{display:grid;gap:3px;flex:1 1 165px;min-width:0}
+.snapshot b{font-size:15px;font-weight:600}
+.snapshot small{font-size:13px}
+.snapshot:last-of-type{border:0}
+details{background:#131218;border:1px solid var(--line);border-radius:9px;padding:12px 14px}
+details>summary{cursor:pointer;font-size:14px;color:var(--ink);font-weight:550}
+details[open]>:not(summary){display:block;margin-top:12px}
+#sheet[data-panel="saves"]{width:min(560px,calc(100% - 28px))}
+#sheet[data-panel="updates"] #content>.context-line{margin-top:4px}
+#sheet[data-panel="updates"] #release-title{font-size:21px;letter-spacing:-.5px}
+#sheet[data-panel="updates"] #content .btn.primary{justify-self:stretch}
+#sheet[data-panel="runtimes"] #runtime-settings{padding-left:0;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:550px){
+  .choice{padding:11px 4px;font-size:13px}
+  .notice-dot{right:4px;top:5px}
+  .snapshot>div{flex-basis:100%}
+  .context-line{font-size:14px}
+  .context-line span{font-size:13px}
+  .item[data-runner]{padding:11px}
+  .item[data-runner] .row-text b{font-size:15px}
+  .item .caption{font-size:12px}
+  #sheet[data-panel="saves"] .btn.plain{padding-left:0}
+  #sheet[data-panel="saves"] .btn.small{margin-left:auto}
+}
+@media(max-width:350px){
+  .status-row{gap:7px;font-size:12px}
+  .runtime-button{font-size:12px;padding:6px 8px;gap:7px}
+  .choice{font-size:12px}
+}
+
+#content p.caution{color:#f3d4a4;border-left:2px solid #cdab76;padding:3px 0 3px 12px}
+#content .item[data-runner] .row-text{min-width:0}
+#content .item[data-runner] .row-text small{white-space:normal}
+#content .context-line b,.context-line span{overflow-wrap:anywhere}
+</style><div class="astra-shell">
+<svg class="sheet-icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.3"/><path d="M9.4 3.8 10 2h4l.6 1.8 2.3 1.4 1.9-.5 2 3.4-1.3 1.5v4.8l1.3 1.5-2 3.4-1.9-.5-2.3 1.4L14 22h-4l-.6-1.8-2.3-1.4-1.9.5-2-3.4 1.3-1.5V9.6L3.2 8.1l2-3.4 1.9.5z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4a1.7 1.7 0 0 1 2.6-1.4l13 8a1.7 1.7 0 0 1 0 2.8l-13 8A1.7 1.7 0 0 1 5 20z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-options" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.6 2.6L16.5 9"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3h.01"/></symbol>
+  <symbol id="i-update" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-log" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-return" viewBox="0 0 24 24"><path d="M20 5v8H5m5-5-5 5 5 5"/></symbol>
+</svg>
+<header class="bar">
+  <div class="wordmark" aria-label="CNF Launcher"><strong>CNF</strong></div>
+  <nav aria-label="Launcher">
+    <button id="home" aria-current="page">Play</button>
+    <button id="open-saves">Saves</button>
+    <button id="open-updates">Updates <span id="notice-count" hidden>0</span></button>
+  </nav>
+  <button id="open-settings" aria-label="Settings"><svg aria-hidden="true" class="icon"><use href="#i-gear"/></svg><span>Settings</span></button>
+</header>
+<main>
+  <div class="poster"><img id="art" src="/assets/tile.jpg" alt="Grand Theft Auto VI"></div>
+  <section class="play-pane" aria-label="Grand Theft Auto VI">
+    <div class="status-row" aria-live="polite"><span id="state">Ready to play</span><span class="divider"></span><span id="build">CNF</span></div>
+    <button id="profile" aria-haspopup="dialog">
+      <img id="face" alt=""><span class="player"><span id="profile-name">Player</span><span id="save-location">Loading…</span></span>
+      <svg aria-hidden="true" class="icon"><use href="#i-down"/></svg>
+    </button>
+    <button id="play" class="play-button" aria-keyshortcuts="Enter" aria-describedby="reason"><svg aria-hidden="true" class="icon"><use id="play-icon" href="#i-play"/></svg><span id="play-label">Play</span><span class="key" aria-hidden="true"><svg aria-hidden="true" class="icon"><use href="#i-return"/></svg></span></button>
+    <div id="reason" role="status" hidden></div>
+    <button id="open-options" aria-haspopup="dialog" class="row-button">
+      <svg aria-hidden="true" class="icon"><use href="#i-options"/></svg>
+      <span><b id="option-title">Launch options</b><small id="option-summary"></small></span>
+      <svg aria-hidden="true" class="icon go"><use href="#i-next"/></svg>
+    </button>
+    <button id="review" class="row-button" aria-haspopup="dialog">
+      <svg aria-hidden="true" class="icon"><use href="#i-update"/></svg>
+      <span><b id="update-title">Check for updates</b><small id="update-sub">Review update</small></span>
+      <svg aria-hidden="true" class="icon go"><use href="#i-next"/></svg>
+    </button>
+  </section>
+</main>
+<footer>
+  <button id="scenes" aria-label="Switch to classic Play"><span class="demo-dot"></span>Classic view<svg aria-hidden="true" class="icon"><use href="#i-down"/></svg></button>
+  <span class="note" id="feedback" role="status">CNF Launcher</span>
+  <button id="log-open"><svg aria-hidden="true" class="icon"><use href="#i-log"/></svg>Activity</button>
+</footer>
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet-top"><h2 id="sheet-title"></h2><button id="dismiss" aria-label="Close"><svg aria-hidden="true" class="icon"><use href="#i-close"/></svg></button></div>
+  <div id="content"></div>
+  <div id="actions"></div>
+</dialog>
+<div id="live" class="sr-only" role="status"></div>
+</div>`;
+  const $=id=>shadow.getElementById(id);
+  const sheet=$("sheet"); let panel="", focusBack=null;
+function make(tag,text,classes=""){
+  const el=document.createElement(tag);
+  if(text!==undefined)el.textContent=text;
+  if(classes)el.className=classes;
+  return el;
+}
+function btn(id,text,fn,classes="btn"){
+  const el=make("button",text,classes);
+  if(id)el.id=id;
+  el.type="button";
+  el.addEventListener("click",fn);
+  return el;
+}
+function row(title,detail,fn,portrait,tag){
+  const el=btn("","",fn,"item");
+  if(portrait){const img=make("img");img.src=portrait;img.alt="";el.append(img)}
+  const inner=make("span",undefined,"row-text");
+  inner.append(make("b",title),make("small",detail));
+  el.append(inner);
+  if(tag)el.append(make("span",tag,"caption"));
+  return el;
+}
+const text=(s,c)=>make("p",s,c);
+const heading=s=>make("h3",s);
+const rule=()=>make("hr",undefined,"sep");
+function select(id,title,options,selected){
+  const el=make("select");el.id=id;
+  for(const [v,t] of options){const opt=make("option",t);opt.value=v;el.append(opt)}
+  el.value=selected;
+  const label=make("label",title);
+  label.append(el);return label;
+}
+function toggle(id,title,value){
+  const el=make("input");el.type="checkbox";el.id=id;el.checked=value;
+  const label=make("label",title);label.append(el);return label;
+}
+function openPanel(name,title,children,primary=null,secondary=null){
+  panel=name;sheet.dataset.panel=name;sheetScope=scope();
+  $("sheet-title").textContent=title;
+  $("content").replaceChildren(...children.filter(Boolean));
+  $("actions").replaceChildren();
+  if(secondary)$("actions").append(btn("secondary",secondary[0],secondary[1]));
+  if(primary)$("actions").append(btn("action",primary[0],primary[1],"btn "+(primary[2]||"primary")));
+  if(!sheet.open){focusBack=shadow.activeElement;sheet.showModal()}
+  sheet.scrollTop=0;
+  $("dismiss").focus({preventScroll:true});
+}
+function closePanel(){
+  panel="";sheetScope="";
+  if(sheet.open)sheet.close();
+  if(focusBack?.isConnected&&!focusBack.disabled)focusBack.focus({preventScroll:true});
+  focusBack=null;
+  paint();
+}
+
+  let classic=false, disconnected=false, pending=false, updateKey="", logKey="";
+  try { classic=localStorage.getItem("cnf-classic-play")==="1"; } catch (_) {}
+  const visible=()=>!host.hidden;
+  const current=()=> (S.profiles||[]).find(p=>p.active)||(S.profiles||[])[0]||{id:"default",name:"Player 1"};
+  const updating=()=>["downloading","verifying","installing"].includes(S?.update?.status)||["checking","downloading","installing","dependencies"].includes(S?.vodka?.update?.status);
+  const running=()=>!!(S?.job?.running||S?.job?.starting);
+  const writable=()=>!!(S&&!S.sample&&S.can_run&&!disconnected&&!pending);
+  const idle=()=>writable()&&!running()&&!updating();
+  const avatar=p=>p.avatar_url||"/assets/tile.jpg";
+  const label=(opts,v)=>opts.find(x=>x[0]===v)?.[1]||v||"Auto";
+  const summary=()=>{const s=S.settings;return ["Series "+s.profile.toUpperCase(),s.frame_rate+" FPS",s.upscaler?.toUpperCase()||"Auto",s.upscaler_scale||"",s.frame_generation&&s.frame_generation!=="off"?"FG "+s.frame_generation:"",s.kb_enabled?"Keyboard & mouse":"Controller"].filter(Boolean).join(" · ")};
+  function feedback(msg){$("feedback").textContent=msg||"CNF Launcher";$("live").textContent=msg||""}
+  async function setClassic(v){if(v&&isVodka()){if(!await confirmAction({title:"Switch to Classic view?",detail:"Classic Play supports CNF only. Your Vodka installation and saves remain separate.",accept:"Switch to CNF"})||!await selectRuntime("cnf"))return;}classic=v;try{localStorage.setItem("cnf-classic-play",v?"1":"0")}catch(_){};closePanel();paint();if(v)renderUpdateModal()}
+  function advanced(section){closePanel();location.hash="#settings";if(section)setTimeout(()=>document.getElementById(section)?.scrollIntoView({block:"start"}),70)}
+  // Server preference survives the random localhost port chosen on each launch.
+const isVodka=()=>S?.job?.running?S.job.kind==="vodka":S?.selected_runtime==="vodka"&&!!S?.vodka?.supported;
+  const selected=()=>isVodka()?"vodka":"cnf";
+  const needsSyncReview=()=>!!S.save_sync?.error||
+    (S.save_sync?.mode==="auto"&&S.save_sync.reviewed===false);
+  const runtimeButton=btn("runtime-select","CNF",chooseRuntime,"runtime-button");
+  runtimeButton.setAttribute("aria-haspopup","dialog");
+  $("build").replaceWith(runtimeButton);
+  let sheetScope="",updateTab="cnf";
+  const scope=()=>selected()+":"+current().id;
+  const isScope=(id,p)=>selected()===id&&current().id===p.id;
+  function reportError(message){
+    feedback(message);
+    if(!sheet.open){toast(message);return}
+    let el=$("runtime-error");
+    if(!el){el=text("","error");el.id="runtime-error";el.setAttribute("role","alert");$("content").prepend(el)}
+    el.textContent=message;
+  }
+  async function selectRuntime(id){
+    if(id===selected()){closePanel();return true}
+    if(!idle()||settingsBusy()||!["cnf","vodka"].includes(id)||id==="vodka"&&!S.vodka?.supported)return false;
+    settingsWorking=true;
+    pending="runtime-select";
+    renderRuntimeSelector();
+    paint();
+    try{
+      const result=await call("runtime-select",{runtime:id});
+      if(result.state)S=result.state;
+      if(result.message||S.selected_runtime!==id){
+        reportError(result.message||"The runtime choice couldn’t be saved.");return false;
+      }
+      if(id==="vodka"){classic=false;try{localStorage.setItem("cnf-classic-play","0")}catch(_){}}
+      saveConfirmId="";profileDeleteId="";optMode="";
+      closePanel();
+      feedback(runtimeName(id)+" selected. No saves moved.");
+      return true;
+    }catch(err){reportError(err.message||"Unable to save the runtime choice.");return false}
+    finally{pending=false;settingsWorking=false;render()}
+  }
+  function contextLine(name,detail){
+    const box=make("div",undefined,"context-line");
+    box.append(make("b",name),make("span",detail));
+    return box;
+  }
+  function chooseRuntime(){
+    const choices=["cnf","vodka"].map(id=>{
+      const active=id===selected(),supported=id==="cnf"||S.vodka?.supported;
+      const release=releaseFor(id,disconnected);
+      const status=runtimeStatus(id);
+      const choice=row(runtimeName(id)+" · "+buildLabel(id),status+(release.available?" · Update available":""),
+        ()=>selectRuntime(id),null,active?"Selected":supported?"Switch":"");
+      choice.id="choose-"+id;
+      choice.dataset.runner=id;
+      choice.setAttribute("aria-pressed",String(active));
+      choice.disabled=active||!supported||!idle()||settingsBusy();
+      return choice;
+    });
+    openPanel("runtimes","Choose runtime",[
+      ...choices,contextLine(current().name,syncSummary()),
+      text("Switch back here anytime. Both runtimes use the same game folder. Switching keeps saves and launch options separate."),
+      S.save_sync?.mode==="auto"?text(S.save_sync.reviewed===false?syncRequirements():"Story sync runs before Play and pauses on conflicts."):null,
+      S.vodka?.supported&&(!S.vodka.ready||S.gpu?.vendor!=="nvidia")?text("Vodka requires Windows. AMD support is experimental.","fine"):null,
+      btn("runtime-settings","Runtime settings",()=>advanced("runtime-settings-selector"))
+    ]);
+  }
+  function dependencyAction(back){
+    const {folder,tag}=S.vodka.config, pid=current().id;
+    const button=btn("v-deps","Set up Direct3D…",()=>{
+      if(!idle()||!isVodka())return;
+      openPanel("vodka-deps","Set up Direct3D?",[
+        text("Vodka’s verified dependency installer downloads the required Microsoft files for this installation."),
+        make("code",folder)],
+        ["Run installer",()=>{
+          const v=S.vodka;
+          if(!idle()||!isVodka()||current().id!==pid||v.config.tag!==tag||v.config.folder!==folder||v.setup!=="direct3d"){
+            reportError("The installation changed. Reopen setup to check it again.");return;
+          }
+          perform("vodka-dependencies",{},()=>updates("vodka"));
+        }],["Cancel",back]);
+    },"btn primary");
+    button.disabled=!idle()||!isVodka();
+    return button;
+  }
+  function vodkaSetup(){
+    if(!isVodka()||!idle())return;
+    const v=S.vodka,cfg=v.config;
+    if(v.setup==="game"){advanced("groups");return}
+    const field=make("label","Vodka folder","field"),inp=make("input");
+    inp.id="vodka-folder";inp.value=cfg.folder||"";inp.placeholder="Folder containing vodka.exe";
+    field.append(inp);
+    const use=async (path,body)=>{
+      if(!idle()||!isVodka())return;
+      await perform(path,body,result=>{
+        if(result.message){reportError(result.message);return}
+        if(S.vodka.ready)closePanel();
+        else if(S.vodka.setup==="game")advanced("groups");
+      });
+      if(panel==="vodka-setup"&&idle()&&S.vodka.setup==="direct3d")vodkaSetup();
+    };
+    const link=make("a","Official releases","inline-link");
+    link.href="https://github.com/skuza-oss/vodka/releases";link.target="_blank";link.rel="noopener";
+    const direct=v.setup==="direct3d";
+    openPanel("vodka-setup",direct?"Finish Vodka setup":"Set up Vodka",[
+      contextLine("Vodka · "+buildLabel("vodka"),runtimeStatus("vodka")),
+      direct?text(cfg.tag?"Direct3D is required before you can play.":"For an external build, install Direct3D in the official Vodka launcher."):
+        text("Choose an existing portable folder, or review the official build. Your CNF installation and saves stay in place."),
+      direct&&cfg.tag?dependencyAction(vodkaSetup):null,field,
+      btn("v-browse","Browse…",()=>use("vodka-browse",{key:"vodka_dir"})),
+      rule(),btn("vodka-get","Review portable build",()=>updates("vodka")),link
+    ],["Use folder",()=>use("vodka-config",{folder:inp.value})],["Cancel",closePanel]);
+  }
+  function vodkaOptions(){
+    if(!idle())return;const cfg=S.vodka.config;
+    const con=select("v-console","Console profile",[["s","Series S"],["x","Series X"]],cfg.console);
+    const fps=select("v-fps","Frame rate",[["30","30 FPS"],["40","40 FPS"],["60","60 FPS"]],cfg.fps);
+    const res=select("v-res","Resolution",[["","Runtime default"],...["1280x720","1920x1080","2560x1440","3440x1440","3840x2160"].map(x=>[x,x])],cfg.resolution);
+    openPanel("vodka-options","Vodka launch options",[text("These settings belong to Vodka only. Use its in-game F10 menu for graphics options and the official launcher for dependency setup."),con,fps,res,btn("v-setup","All launcher settings",()=>advanced("runtime-settings-selector"))],["Apply settings",()=>perform("vodka-config",{console:$("v-console").value,fps:$("v-fps").value,resolution:$("v-res").value},closePanel)],["Cancel",closePanel]);
+  }
+  function paint(){
+    if(!S)return;
+    const indicator=document.getElementById("settings-runtime-indicator");
+    indicator.textContent=runtimeName(selected())+" · "+buildLabel(selected());
+    for(const link of document.querySelectorAll(".modern-panel-link"))
+      link.hidden=classic||(!isVodka()&&S.settings.language==="es");
+    document.getElementById("astra-enable").hidden=!classic;
+    document.getElementById("classic-return").hidden=!classic||S.settings.language==="es";
+    const on=(isVodka()||!classic&&S.settings.language!=="es")&&document.getElementById("main").dataset.page==="play";
+    if(!on&&sheet.open){sheet.close();panel=""}
+    host.hidden=!on;
+    document.getElementById("app").inert=on;
+    if(!on)return;
+    document.getElementById("update-modal").hidden=true;
+    const p=current(),vodka=isVodka(),v=S.vodka||{},busy=updating(),started=running(),job=S.job||{};
+    const r=vodka?(v.ready?{tone:"ok"}:{tone:"todo",detail:v.reason}):readiness();
+    let status="Ready to play",action="Play",reason="",kind="ok";
+    if(disconnected){status="Disconnected";action="Reconnect";kind="warn";reason="The launcher stopped responding. Your game may still be running."}
+    else if(job.state==="Saving recovery copy"){status="Saving recovery copy";action="Backing up…";kind="busy";reason="Protecting your latest progress."}
+    else if(job.running){status="Playing";action="Stop";kind="busy";reason="Session in progress · "+p.name}
+    else if(job.starting||pending==="play"||pending==="vodka-play"){status="Starting";action="Starting…";kind="busy";reason="Preparing "+p.name+"’s session."}
+    else if(busy){
+      const task=releaseFor("vodka").busy?releaseFor("vodka"):releaseFor("cnf");
+      status=task.title;action="Update in progress";kind="busy";reason=task.detail;
+    }
+    else if(r.tone==="todo"){status="Setup needed";action="Set up";kind="warn";reason=r.detail}
+    else if(r.tone==="bad"){status="Game exited";kind="warn";reason=job.diagnosis?.title||r.label}
+    if(!started&&!busy&&!disconnected&&r.tone!=="todo"&&needsSyncReview()){
+      status="Review save sync";action="Review saves";kind="warn";
+      reason=S.save_sync.error||"Automatic sync is paused for these versions. Review Shared progression before starting.";
+    }
+    if(S.sample||!S.can_run){status="Preview only";action="Play";reason="This view cannot start the game or change files."}
+    $("state").textContent=status;$("state").dataset.kind=kind;
+    runtimeButton.textContent=runtimeName(selected())+" "+buildLabel(selected());
+    runtimeButton.setAttribute("aria-label","Choose runtime, "+runtimeButton.textContent);
+    runtimeButton.disabled=!idle()||settingsBusy();
+    $("profile-name").textContent=p.name;
+    $("save-location").textContent=(vodka?"Vodka saves":p.id==="default"?"Original saves":"Profile saves")+" · Safety backups on";
+    $("profile").title="Switch profile · "+p.name;
+    $("profile").setAttribute("aria-label","Switch profile, "+p.name);
+    if($("face").getAttribute("src")!==avatar(p))$("face").src=avatar(p);
+    const poster=S.hero?.url||"/assets/tile.jpg";if($("art").getAttribute("src")!==poster)$("art").src=poster;
+    $("profile").disabled=!idle();
+    $("play-label").textContent=action;
+    $("play").disabled=job.state==="Saving recovery copy"||!!pending||(!disconnected&&(!S.can_run||S.sample||job.starting||(!job.running&&busy)));
+    $("play").classList.toggle("stop",!!job.running);
+    $("play-icon").setAttribute("href",job.running?"#i-stop":"#i-play");
+    $("reason").hidden=!reason;$("reason").textContent=reason;
+    $("open-options").disabled=!idle();
+    $("option-title").textContent=started?"This session":"Launch options";
+    $("option-summary").textContent=vodka?["Series "+v.config.console.toUpperCase(),v.config.fps+" FPS",v.config.resolution||"Default resolution"].join(" · "):summary();
+const id=selected(), update=releaseFor(id,disconnected);
+    const channels=["cnf",...(S.vodka?.supported?["vodka"]:[]),"launcher"].map(k=>releaseFor(k,disconnected));
+    const offers=channels.filter(x=>x.notice);
+    const review=$("review");
+    review.dataset.state=update.status;
+    review.dataset.offer=String(update.available);
+    const glyph=update.current?"check":
+      ["error","offline"].includes(update.status)?"alert":update.status==="downloaded"?"check":"update";
+    review.querySelector("use").setAttribute("href","#i-"+glyph);
+    $("update-title").textContent=update.title;
+    $("update-sub").textContent=update.sub;
+    review.disabled=false;
+    const badge=$("notice-count");
+    badge.textContent=offers.length;
+    badge.hidden=!offers.length;
+    badge.dataset.offer=String(offers.some(x=>x.available));
+    $("open-updates").setAttribute("aria-label","Updates"+(offers.length?", "+offers.map(x=>x.title).join(", "):""));
+    if(sheet.open&&sheetScope&&sheetScope!==scope()&&panel!=="updates"){
+      sheet.close();panel="";focusBack=null;sheetScope="";
+      feedback("The active profile or runtime changed. Reopen the panel to continue.");
+    }
+  }
+  async function perform(path,body={},after){
+    if(!writable())return;
+    pending=path;paint();feedback("Working…");
+    try{
+      const result=await act(path,body);
+      if(result){disconnected=false;feedback(result.message||"Done");if(after)after(result)}
+      else{feedback("Request failed. Check Activity or reconnect.");try{S=await call("state");render()}catch(_){disconnected=true}}
+    }finally{pending=false;paint();refreshPanel(true)}
+  }
+  function profiles(){
+    const items=(S.profiles||[]).map(p=>{const el=row(p.name,(isVodka()?"Vodka · ":"CNF · ")+(p.id==="default"?"Default profile":"Separate profile saves"),()=>{if(idle())perform("profile-switch",{id:p.id},closePanel)},avatar(p),p.active?"Active":"Switch");el.dataset.select=p.id;el.disabled=p.active||!idle();return el});
+    openPanel("profiles","Switch profile",[...items,text("Each profile has its own saves. Switching profiles never transfers progress between runtimes."),btn("rename","Rename active profile",rename),btn("manage","Manage profiles and pictures",()=>advanced("profile-rows"))]);
+  }
+  function rename(){
+    if(!idle())return;const p=current(),field=make("label","Display name","field"),input=make("input");input.id="new-name";input.maxLength=40;input.value=p.name;field.append(input);
+    const error=text("","error");
+    const save=()=>{const name=input.value.trim();if(!name||name.length>40||(S.profiles||[]).some(x=>x.id!==p.id&&x.name===name)){error.textContent="Choose a unique name of 1–40 characters.";return}if(idle()&&current().id===p.id)perform("profile-rename",{id:p.id,name},closePanel)};
+    openPanel("rename","Rename profile",[field,error,text("Your save folder stays the same.")],["Save name",save],["Cancel",profiles]);input.focus();input.select();input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();save()}});
+  }
+  function options(){
+    if(!idle())return;const s=S.settings,p=current(),vendor=S.gpu?.vendor||"";
+    const up=select("upscaler","Upscaler",PIC_UP.filter(x=>vendor==="nvidia"||x[0]!=="dlss"),s.upscaler||"");
+    const scale=select("scale","Quality",PIC_SCALE,s.upscaler_scale||"");
+    const fg=select("fg","Frame generation",PIC_FG,s.frame_generation||"off");
+    const mfg=vendor==="nvidia"?toggle("mfg","MFG Unlocker",!!s.mfg_unlocker):null;
+    const console=select("console","Console profile",[["s","Series S"],["x","Series X"]],s.profile);
+    const fps=select("fps","Frame-rate cap",[["30","30 FPS"],["40","40 FPS"],["60","60 FPS"]],s.frame_rate);
+    const input=select("input","Input",[["pad","Controller"],["kb","Keyboard & mouse"]],s.kb_enabled?"kb":"pad");
+    const apply=()=>{if(idle()&&current().id===p.id)perform("settings",{active_profile:p.id,profiles:S.settings.profiles,profile:$("console").value,frame_rate:$("fps").value,kb_enabled:$("input").value==="kb",upscaler:$("upscaler").value,upscaler_scale:$("scale").value,frame_generation:$("fg").value,mfg_unlocker:!!$("mfg")?.checked},closePanel)};
+    openPanel("options","CNF launch options",[text("Saved CNF defaults for future launches. Use F10 for in-game graphics settings."),up,scale,fg,mfg,rule(),console,fps,input,btn("edit-defaults","Advanced settings",()=>advanced())],["Apply settings",apply],["Cancel",closePanel]);
+  }
+function snapshotAction(id,p,action,sn){
+    if(!idle()||!isScope(id,p))return;
+    const vodka=id==="vodka",scope=vodka?S.vodka:S;
+    if(sn&&!scope.snapshots?.some(row=>row.id===sn.id&&row.time===sn.time&&row.archived===sn.archived)){
+      reportError("The backup list changed. Reopen Saves before continuing.");return;
+    }
+    const body={profile_id:p.id};
+    if(sn)body.id=sn.id;
+    if(action==="archive")body.archived=!sn.archived;
+    if(vodka)body.action=action;
+    const route=vodka?"vodka-save":{backup:"backup-saves",archive:"archive-save",restore:"restore-save"}[action];
+    perform(route,body,result=>{
+      if(panel==="restore"&&isScope(id,p)){
+        if(result.message&&!/^(Saves restored|Vodka save operation complete)/i.test(result.message)){
+          reportError(result.message);return;
+        }
+        backups();
+      }
+    });
+  }
+  function restore(id,p,sn){
+    if(!idle()||!isScope(id,p))return;
+    openPanel("restore","Restore "+runtimeName(id)+" saves?",[
+      contextLine("Profile",p.name),contextLine("Snapshot",fmtWhen(sn.time)),
+      text("Current saves and storage are backed up together first. This restores only the "+runtimeName(id)+" copy."),
+      S.save_sync?.mode==="auto"?text("Automatic story sync will check both runtimes before the next launch."):null
+    ],["Restore",()=>snapshotAction(id,p,"restore",sn),"danger"],["Cancel",backups]);
+  }
+  function backups(){
+    const id=selected(),p=current(),v=id==="vodka",scope=v?S.vodka:S;
+    const snapshots=scope.snapshots||[],currentSave=scope.current_save;
+    const where=v?S.vodka.data:S.checks.find(c=>c.id==="data")?.detail;
+    const backup=btn(v?"v-backup":"backup","Back up now",()=>snapshotAction(id,p,"backup"),"btn primary");
+    backup.disabled=!idle();
+    const rows=[contextLine(runtimeName(id)+" · "+p.name,syncSummary()),
+      heading("Current save"),text(currentSave?fmtWhen(currentSave.time)+" · "+fmtSize(currentSave.size):"No save recorded for this profile yet."),
+      backup];
+    const details=make("details");
+    details.append(make("summary","Safety backups · Always on"),
+      text("The launcher keeps verified recovery copies of saves and storage separately for each runtime and profile. The extra snapshots below are optional."));
+    if(where)details.append(text("Active save folder","fine"),make("code",where));
+    const folder=btn("open-recovery","Open safety backup folder",()=>perform("open",{what:"safety-backups"}));
+    folder.disabled=!writable();
+    details.append(folder);
+    rows.push(details,rule(),heading("Snapshots"+(snapshots.length?" · "+snapshots.length:"")));
+    if(!snapshots.length)rows.push(text("No snapshots for this profile on "+runtimeName(id)+" yet."));
+    for(const sn of snapshots){
+      const slot=make("div",undefined,"snapshot"),description=make("div");
+      const label={checkpoint:"Checkpoint",auto:"Before launch",manual:"Manual backup"}[sn.kind]||"Before restore";
+      description.append(make("b",label+(sn.archived?" · Archived":"")),make("small",fmtWhen(sn.time)+" · "+fmtSize(sn.size)));
+      const open=btn("","Restore…",()=>restore(id,p,sn),"btn small");
+      open.dataset.restore=sn.id;
+      const archive=btn("",sn.archived?"Unarchive":"Archive",()=>snapshotAction(id,p,"archive",sn),"btn plain");
+      archive.dataset.archive=sn.id;
+      for(const control of [archive,open]){
+        control.disabled=!idle();
+        control.setAttribute("aria-label",control.textContent.replace("…","")+" "+label+" "+fmtWhen(sn.time));
+      }
+      slot.append(description,archive,open);rows.push(slot);
+    }
+    rows.push(rule(),btn("archives","Snapshot settings",()=>advanced("settings-saves")));
+    if(S.vodka?.supported)rows.push(btn("sync-settings","Shared progression",()=>advanced("save-sync-controls")));
+    openPanel("saves","Saves",rows);
+  }
+function updateFingerprint(){
+    return JSON.stringify([S.update,S.vodka?.update,S.self_update,S.vodka?.setup,
+      selected(),S.settings.larp_dir,S.vodka?.config?.folder,S.vodka?.config?.tag,S.version,running(),!!pending,disconnected]);
+  }
+  function installPrompt(id){
+    if(!idle()||selected()!==id)return;
+    const vodka=id==="vodka",info=releaseFor(id);
+    if(info.status!=="downloaded")return;
+    const packageKey=item=>JSON.stringify([item.u.latest,item.u.asset_name,item.u.path,buildLabel(id),
+      vodka?S.vodka.config.folder:S.settings.larp_dir,scope()]);
+    const token=packageKey(info);
+    openPanel("install","Install "+info.name+" "+(info.u.latest||"")+"?",[
+      contextLine("Current",buildLabel(id)),
+      syncWarning(id,info.u.latest)?text(syncWarning(id,info.u.latest),"caution"):null,
+      info.u.asset_name?make("code",info.u.asset_name):null,
+      text(vodka?"The launcher will use a separate version folder. Previous versions and profile data stay in place.":
+        "Your settings and save data are backed up before installation. Keep the game closed.")
+    ],["Install",()=>{
+      const current=releaseFor(id);
+      if(!idle()||selected()!==id||current.status!=="downloaded"||
+        token!==packageKey(current)){
+        reportError("This download changed. Review the package again.");return;
+      }
+      perform(vodka?"vodka-install":"update-install",{},()=>{if(panel==="install")updates(id)});
+    }],["Cancel",()=>updates(id)]);
+  }
+  function updates(id=selected()){
+    if(id==="vodka"&&!S.vodka?.supported)id="cnf";
+    updateTab=id;
+    const info=releaseFor(id,disconnected), {u,name,status}=info;
+    const launcher=id==="launcher", vodka=id==="vodka",active=id===selected();
+    const tabs=make("div",undefined,"switches");
+    tabs.setAttribute("role","group");tabs.setAttribute("aria-label","Review updates for");
+    for(const key of ["cnf","vodka","launcher"]){
+      if(key==="vodka"&&!S.vodka?.supported)continue;
+      const b=btn("tab-"+key,key==="launcher"?"Launcher":runtimeName(key),()=>{
+        updates(key);$("tab-"+key).focus({preventScroll:true});
+      },"choice");
+      b.setAttribute("aria-pressed",String(key===id));
+      const item=releaseFor(key,disconnected);
+      if(item.notice){
+        b.append(make("span",undefined,"notice-dot"));
+        b.dataset.offer=String(item.available);
+        b.setAttribute("aria-label",b.textContent+(item.available?", update available":", verified download"));
+      }
+      tabs.append(b);
+    }
+    const installed=vodka&&!S.vodka.config.folder?"No folder selected":buildLabel(id);
+    const headingRow=contextLine(launcher?"Launcher version":"Installed build",installed);
+    const title=heading(info.title);title.id="release-title";
+    if(info.available)title.className="offer";
+    const rows=[tabs,headingRow,title];
+    if(!launcher&&!active)rows.push(text("You’re viewing "+name+". Play still uses "+runtimeName(selected())+".","fine"));
+    const detail=info.detail.trim();
+    const packageNotice=!launcher&&["available","downloaded"].includes(status)&&syncWarning(id,u.latest);
+    const duplicate=info.current||info.available||detail.replace(/\.$/,"").toLowerCase()===info.title.toLowerCase();
+    if(!duplicate)rows.push(text(detail));
+    if(packageNotice)rows.push(text(packageNotice,"caution"));
+    if(launcher&&info.available){
+      rows.push(text("Launcher updates are manual. Download the matching package and close the launcher before replacing it."));
+      if(/^https:\/\/github\.com\/dexifried\/cnf-launcher\/releases(?:\/|$)/.test(u.url||"")){
+        const a=make("a","Open release page","btn primary");a.href=u.url;a.target="_blank";a.rel="noopener";rows.push(a);
+      }
+    }
+    if(!launcher&&!disconnected&&["available","downloaded"].includes(status)){
+      if(u.asset_size)rows.push(contextLine(vodka?"Windows portable":(S.gpu?.vendor||"Windows").toUpperCase()+" package",fmtSize(u.asset_size)));
+      if(u.asset_name)rows.push(make("code",u.asset_name));
+      if(u.notes?.cache_impact)rows.push(text(u.notes.cache_impact));
+      if(u.notes?.sections?.length){
+        const details=make("details");details.append(make("summary","Release notes"));
+        for(const sec of u.notes.sections){
+          if(sec.title)details.append(heading(sec.title));
+          for(const item of sec.items||[])details.append(text("• "+item));
+        }
+        rows.push(details);
+      }
+      if(!active)rows.push(text("Select "+name+" from Play to download or install this build."));
+      else {
+        const verified=status==="downloaded";
+        const action=btn((vodka?"v-":"")+(verified?"install":"download"),verified?"Install update…":"Download & verify",()=>{
+          if(!idle()||selected()!==id||releaseFor(id).status!==status)return;
+          if(verified)installPrompt(id);else perform(vodka?"vodka-download":"update-download");
+        },"btn primary");
+        action.disabled=!idle();rows.push(action);
+      }
+    }
+    if(info.busy){
+      const bar=make("progress");bar.setAttribute("aria-label",info.title);rows.push(bar);
+    }else if(disconnected)rows.push(btn("update-reconnect","Reconnect",reconnect));
+    else {
+      const check=btn(launcher?"launcher-check":vodka?"v-check":"check",status==="error"?"Retry check":"Check for updates",
+        ()=>perform(launcher?"launcher-check":vodka?"vodka-check":"update-check",{force:true}));
+      check.disabled=!writable()||updating()||running();rows.push(check);
+    }
+    if(vodka&&active&&!disconnected){
+      rows.push(rule(),contextLine("Installation",runtimeStatus("vodka")));
+      if(S.vodka.setup==="direct3d"&&S.vodka.config.tag)rows.push(dependencyAction(()=>updates("vodka")));
+      const setup=btn("v-change-folder",S.vodka.ready?"Change Vodka folder":"Continue setup",vodkaSetup);
+      setup.disabled=!idle();rows.push(setup);
+    }
+    if(running())rows.push(text("Close the game to check or install updates.","fine"));
+    openPanel("updates","Updates",rows);
+    updateKey=updateFingerprint();
+  }
+  async function reconnect(){
+    if(!disconnected)return;
+    try{
+      S=await call("state");disconnected=false;render();refreshPanel(true);feedback("Reconnected");
+    }catch(_){reportError("Still disconnected. Restart the launcher if necessary.")}
+  }
+  function refreshPanel(force=false){
+    if(!visible()||!sheet.open)return;
+    if(panel==="updates"&&(force||updateKey!==updateFingerprint())){
+      const focus=shadow.activeElement?.id, top=sheet.scrollTop, notes=$("content").querySelector("details")?.open;
+      updates(updateTab);
+      const details=$("content").querySelector("details");
+      if(notes&&details)details.open=true;
+      sheet.scrollTop=top;
+      if(focus&&$(focus)&&!$(focus).disabled)$(focus).focus({preventScroll:true});
+    }else if(panel==="activity")log();
+    else if(panel==="saves"&&force)backups();
+    else if(panel==="runtimes"&&force)chooseRuntime();
+  }
+  function activity(){
+    const d=S.job?.diagnosis,rows=[];
+    if(d&&!isVodka()){rows.push(heading(d.title||"Game diagnosis"));if(d.detail)rows.push(text(d.detail));for(const step of d.steps||[])rows.push(text(step));rows.push(btn("diagnostic","Open classic troubleshooting",()=>setClassic(true)),rule())}
+    const log=make("pre",(S.log||[]).join("\n"));log.id="activity-lines";rows.push(log,btn("copy","Copy log",()=>navigator.clipboard?.writeText((S.log||[]).join("\n")).then(()=>feedback("Log copied")).catch(()=>feedback("Select the log to copy it."))),btn("logs","Open "+runtimeName(selected())+" logs",()=>perform("open",{what:isVodka()?"vodka-logs":"logs"})));
+    openPanel("activity","Activity",rows);logKey=(S.log||[]).join("\n");
+  }
+  function log(){if(panel!=="activity"||!sheet.open||!S)return;const el=$("activity-lines"),next=(S.log||[]).join("\n");if(el&&next!==logKey){el.textContent=next;logKey=next}}
+  async function play(){
+    if(disconnected){await reconnect();return}
+    if(S.job.running){openPanel("stop","Stop the game?",[text("Progress since your last save may be lost.")],["Stop",()=>perform("stop",{},closePanel),"danger"],["Keep playing",closePanel]);return}
+    if(needsSyncReview()&&(isVodka()?S.vodka.ready:readiness().tone!=="todo")){advanced("save-sync-controls");return}
+    if(isVodka()){if(!S.vodka.ready){vodkaSetup();return}if(idle())perform("vodka-play",{});return}
+    if(readiness().tone==="todo"){setClassic(true);return}
+    if(idle())perform("play",{});
+  }
+  function fromSettings(target){
+    if(classic||(!isVodka()&&S.settings.language==="es"))return;
+    location.hash="#play";
+    setTimeout(()=>{
+      if(!visible())return;
+      if(target==="updates")updates();
+      if(target==="saves")backups();
+      if(target==="setup"&&isVodka())vodkaSetup();
+    },50);
+  }
+  for(const link of document.querySelectorAll(".modern-panel-link")){
+    link.addEventListener("click",()=>fromSettings(link.dataset.panel));
+  }
+  const operations={home:()=>{if(sheet.open)closePanel();$("play").focus()},profile:profiles,"open-saves":backups,"open-updates":()=>updates(),review:()=>updates(),"open-options":()=>isVodka()?vodkaOptions():options(),"open-settings":()=>advanced(),play,scenes:()=>setClassic(true),dismiss:closePanel,"log-open":activity};
+  for(const [id,fn] of Object.entries(operations))$(id).addEventListener("click",fn);
+  sheet.addEventListener("cancel",e=>{e.preventDefault();closePanel()});
+  sheet.addEventListener("click",e=>{if(e.target!==sheet)return;const b=sheet.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closePanel()});
+  shadow.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.repeat&&!e.isComposing&&!sheet.open&&e.target===host){e.preventDefault();$("play").click()}});
+  document.getElementById("settings-runtime-indicator").addEventListener("click",()=>{location.hash="#settings";setTimeout(()=>document.getElementById("runtime-settings-selector").scrollIntoView({block:"start"}),30)});
+  for(const b of document.querySelectorAll("[data-settings-jump]"))b.addEventListener("click",()=>{document.getElementById(b.dataset.settingsJump)?.scrollIntoView({block:"start"})});
+  function returnToModern(){classic=false;try{localStorage.setItem("cnf-classic-play","0")}catch(_){};location.hash="#play";paint()}
+  document.getElementById("astra-enable").addEventListener("click",returnToModern);
+  document.getElementById("classic-return").addEventListener("click",returnToModern);
+  return {paint,visible,log,refreshPanel,isVodka,selectRuntime,fromSettings,disconnected:()=>disconnected,
+    online(){if(disconnected){disconnected=false;paint();refreshPanel(true)}},
+    offline(){if(!disconnected){disconnected=true;paint();refreshPanel(true);renderRuntimeSelector()}}
+  };
+
+})();
+
 // ---------------------------------------------------------------- start
 (async function start() {
   const t0 = Date.now();
   let shown = false;
   const readyUp = () => { if (shown) return; shown = true; const wait = Math.max(0, 400 - (Date.now() - t0)); setTimeout(() => { document.body.classList.add("ready"); const l = $("loader"); if (l) { l.classList.add("done"); setTimeout(() => l.remove(), 550); } }, wait); };
   setTimeout(() => { if (!S) { S = JSON.parse(JSON.stringify(SAMPLE)); render(); route(); } readyUp(); }, 5000);
-  try { if (!TOKEN) throw new Error("no server"); S = await call("state"); listen(); if (!S.sample) { act("update-check", { force: false }); setInterval(async () => { const ae = document.activeElement; if (ae && ae.id && ae.id.startsWith("f-")) return; if (savePending) return; try { const d = await call("state"); const log = S.log; S = d; S.log = log; renderPlay(); renderChecks(); renderUpdate(); renderSaves(); } catch (e) { /* server went away; the page keeps its last state */ } }, 10000); } }
+  try { if (!TOKEN) throw new Error("no server"); S = await call("state"); listen(); if (!S.sample) { act("update-check", { force: false }); setInterval(async () => { const ae = document.activeElement; if (ae && ae.id && ae.id.startsWith("f-")) return; if (savePending) return; try { const d = await call("state"); AstraPlay.online(); S = d; renderPlay(); renderChecks(); renderUpdate(); renderSaves(); refreshRuntimeSettings(); flushLog(); AstraPlay.refreshPanel(); } catch (e) { AstraPlay.offline(); } }, 10000); } }
   catch (err) { S = JSON.parse(JSON.stringify(SAMPLE)); }
   render(); route(); readyUp();
 })();

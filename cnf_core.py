@@ -36,6 +36,8 @@ import zipfile
 
 WINDOWS = os.name == "nt"
 EXPECTED_EXE = "game_scarlett_master.exe"
+LAUNCHER_VERSION = "1.2.0"  # bump at release time; self-update check compares against this
+SELF_REPO_API = "https://api.github.com/repos/dexifried/cnf-launcher/releases/latest"
 def default_larp_dir() -> str:
     """Where a CNF install is expected when settings don't say: an existing install wins, else ~/Larp."""
     home = os.path.expanduser("~")
@@ -62,6 +64,10 @@ DEFAULTS: dict = {
     "skip_intro": True,
     "auto_backup": True,
     "checkpoint_backups": True,
+    "upscaler": "",            # "", "dlss", "fsr" (Picture panel; "" = game decides)
+    "upscaler_scale": "",      # "", "native", "ultra quality", ... ("" = game's own)
+    "frame_generation": "off", # "off", "2x".."6x"
+    "mfg_unlocker": False,
     "background": "",
     "proton_dir": "",          # Linux only: chosen Proton folder (PROTONPATH); "" = auto-detect
     "discord_enabled": True,
@@ -74,11 +80,15 @@ CHOICES = {
     "profile": ("s", "x"),
     "mouse_camera": ("direct", "stick"),
     "language": ("en", "es"),
+    "upscaler": ("dlss", "fsr"),
+    "upscaler_scale": ("native", "ultra quality", "quality", "balanced", "performance", "ultra performance"),
+    "frame_generation": ("off", "2x", "3x", "4x", "5x", "6x"),
 }
 # Only these keys are the launcher's own; the rest live in the Larp folder's files.
 OWN_KEYS = ("larp_dir", "game_dir", "profile", "mouse_camera", "skip_intro", "background", "auto_backup",
             "checkpoint_backups", "proton_dir",
-            "discord_enabled", "discord_client_id", "language")
+            "discord_enabled", "discord_client_id", "language",
+            "upscaler", "upscaler_scale", "frame_generation", "mfg_unlocker")
 
 
 # ---------------------------------------------------------------- settings
@@ -144,7 +154,7 @@ def normalise(data: object) -> dict:
     else:
         pair = _pair_from_budget(data.get("stream_budget"), mb_in) or (True, _mb_or(mb_in), "default")
     settings["stream_auto"], settings["stream_mb"], settings["stream_budget"] = pair
-    for key in ("kb_enabled", "skip_intro", "auto_backup", "checkpoint_backups", "discord_enabled"):
+    for key in ("kb_enabled", "skip_intro", "auto_backup", "checkpoint_backups", "discord_enabled", "mfg_unlocker"):
         if isinstance(data.get(key), bool):
             settings[key] = data[key]
     if not re.fullmatch(r"\d{5,24}", settings.get("discord_client_id", "")):
@@ -154,8 +164,13 @@ def normalise(data: object) -> dict:
     if isinstance(raw, list):
         for item in raw:
             if isinstance(item, dict) and isinstance(item.get("id"), str) and isinstance(item.get("name"), str):
+                pid = item["id"].strip()
+                # Profile ids become folder names under profiles/: only slug-shaped ids survive.
+                # Anything else (separators, "..") is dropped rather than allowed to traverse.
+                if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", pid):
+                    continue
                 avatar = item.get("avatar") if isinstance(item.get("avatar"), str) else ""
-                profiles.append({"id": item["id"], "name": item["name"], "avatar": avatar.strip()})
+                profiles.append({"id": pid, "name": item["name"], "avatar": avatar.strip()})
     if not profiles:
         profiles = [{"id": "default", "name": "Player 1", "avatar": ""}]
     if not any(p["id"] == "default" for p in profiles):
@@ -262,7 +277,7 @@ def load_settings(path: str | None = None) -> dict:
     return settings
 
 
-def save_settings(settings: dict, path: str | None = None) -> None:
+def save_settings(settings: dict, path: str | None = None, *, write_runtime: bool = True) -> None:
     settings = normalise(settings)
     own = {key: settings[key] for key in OWN_KEYS}
     own["profiles"] = settings.get("profiles", [])
@@ -273,7 +288,7 @@ def save_settings(settings: dict, path: str | None = None) -> None:
         json.dump(own, f, indent=2, ensure_ascii=False)
         f.write("\n")
     larp_dir = settings["larp_dir"]
-    if larp_dir:
+    if write_runtime and larp_dir:
         _write_ini_key(os.path.join(larp_dir, "options.ini"), "frame_rate", settings["frame_rate"])
         _write_ini_key(os.path.join(larp_dir, "options.ini"), "stream_budget", settings["stream_budget"])
         _write_ini_key(os.path.join(larp_dir, "controls.ini"), "enabled", "1" if settings["kb_enabled"] else "0")
@@ -294,13 +309,13 @@ def larp_exe(larp_dir: str) -> str:
 
 
 def larp_version(larp_dir: str) -> str:
-    """The larp version in the folder's BUILD.txt (its first line names it), or ""."""
+    """The larp version in the folder's BUILD.txt (named near the top), or ""."""
     try:
         with open(os.path.join(larp_dir, "BUILD.txt"), encoding="utf-8-sig", errors="replace") as f:
-            head = f.read(4096)
+            head = f.read(65536)
     except OSError:
         return ""
-    match = re.search(r"v\d+\.\d+\.\d+", head)
+    match = re.search(r"v\d+\.\d+(?:\.\d+)?(?:-(?:amd|linux|arc)(?:\.?\d+|-rc\.\d+(?:-test\d+)?)?|-rc\.\d+(?:-test\d+)?)?", head, re.IGNORECASE)
     return match.group(0) if match else ""
 
 
@@ -373,6 +388,30 @@ def switch_profile(settings: dict, profile_id: str) -> dict:
     out["profiles"] = [dict(p) for p in settings["profiles"]]
     out["active_profile"] = profile_id
     out["avatar"] = next(p["avatar"] for p in out["profiles"] if p["id"] == profile_id)
+    return out
+
+
+def rename_profile(settings: dict, profile_id: str, name: str) -> dict:
+    """A copy of settings with the profile's display name changed.
+
+    The id (and therefore the saves folder) never changes — renaming is
+    cosmetic only, so existing saves, snapshots and presence stay put.
+    Raises ValueError with a plain sentence.
+    """
+    clean = name.strip() if isinstance(name, str) else ""
+    if not clean:
+        raise ValueError("Give the profile a name first.")
+    if len(clean) > 40:
+        raise ValueError("Keep the name to 40 characters or fewer.")
+    if not any(p["id"] == profile_id for p in settings["profiles"]):
+        raise ValueError("That profile is not here any more.")
+    if any(p["id"] != profile_id and p["name"] == clean for p in settings["profiles"]):
+        raise ValueError(f"A profile named “{clean}” already exists here.")
+    out = dict(settings)
+    out["profiles"] = [dict(p) for p in settings["profiles"]]
+    for p in out["profiles"]:
+        if p["id"] == profile_id:
+            p["name"] = clean
     return out
 
 
@@ -946,7 +985,26 @@ def linux_setup_info(settings: dict) -> dict:
 
 # ---------------------------------------------------------------- starting the game
 
-def _play_command_linux(settings: dict, larp_dir: str, game_dir: str) -> tuple[list[str], dict, str]:
+def picture_env(settings: dict) -> dict:
+    """Launch-time picture overrides from the Play-page Picture panel.
+
+    These env vars win over the game's own settings.ini for that launch
+    only (upstream docs: LARP_UPSCALER et al. win over settings.ini);
+    empty/off choices set nothing, leaving the game's F10 choices in charge.
+    """
+    env: dict = {}
+    if settings.get("upscaler"):
+        env["LARP_UPSCALER"] = settings["upscaler"]
+    if settings.get("upscaler_scale"):
+        env["LARP_UPSCALER_SCALE"] = settings["upscaler_scale"]
+    if settings.get("frame_generation", "off") != "off":
+        env["LARP_FRAME_GENERATION"] = settings["frame_generation"]
+    if settings.get("mfg_unlocker"):
+        env["LARP_MFG_UNLOCKER"] = "1"
+    return env
+
+
+def _play_command_linux(settings: dict, larp_dir: str, game_dir: str, *, prepare: bool = True) -> tuple[list[str], dict, str]:
     """(argv, env, cwd) for the Linux build: upstream's linux/run.sh under Proton.
 
     run.sh owns the Proton prefix, wine-path conversion and play.log; this launcher only
@@ -989,6 +1047,7 @@ def _play_command_linux(settings: dict, larp_dir: str, game_dir: str) -> tuple[l
         "LARP_DS_TRIGGERS": "1",
         "LARP_TRAINER": "1",
     })
+    env.update(picture_env(settings))
     # No LARP_DATA_DIR/LARP_CACHE_DIR here: run.sh defaults them to its XDG dirs and converts
     # to wine paths itself. A raw Linux path in those vars would reach larp.exe unconverted.
     # Non-default profiles instead get their own LARP_LINUX_DATA base (own data + prefix),
@@ -1004,12 +1063,13 @@ def _play_command_linux(settings: dict, larp_dir: str, game_dir: str) -> tuple[l
     else:
         # controller_connected() is XInput-only (Windows); on Linux larp's own auto applies.
         env["LARP_PROMPTS"] = "auto"
-    os.makedirs(data_dir(settings), exist_ok=True)
-    os.makedirs(logs_dir(settings), exist_ok=True)
+    if prepare:
+        os.makedirs(data_dir(settings), exist_ok=True)
+        os.makedirs(logs_dir(settings), exist_ok=True)
     return argv, env, larp_dir
 
 
-def play_command(settings: dict) -> tuple[list[str], dict, str]:
+def play_command(settings: dict, *, prepare: bool = True) -> tuple[list[str], dict, str]:
     """(argv, env, cwd) for starting the game, mirroring bin\\launch.ps1 (Windows)
     or upstream's linux/run.sh (Linux).
 
@@ -1018,7 +1078,7 @@ def play_command(settings: dict) -> tuple[list[str], dict, str]:
     larp_dir = settings["larp_dir"].strip()
     game_dir = settings["game_dir"].strip()
     if not WINDOWS:
-        return _play_command_linux(settings, larp_dir, game_dir)
+        return _play_command_linux(settings, larp_dir, game_dir, prepare=prepare)
     exe = larp_exe(larp_dir)
     if not os.path.isfile(exe):
         raise ValueError("The CNF folder does not hold bin\\larp.exe. In Settings, choose the folder with series-s.cmd in it.")
@@ -1042,6 +1102,7 @@ def play_command(settings: dict) -> tuple[list[str], dict, str]:
         "LARP_DS_TRIGGERS": "1",
         "LARP_TRAINER": "1",
     })
+    env.update(picture_env(settings))
     if settings["kb_enabled"]:
         env["LARP_MOUSE_CAMERA"] = settings["mouse_camera"]
         env["LARP_PROMPTS"] = "auto"
@@ -1051,14 +1112,15 @@ def play_command(settings: dict) -> tuple[list[str], dict, str]:
         env["LARP_PROMPTS"] = "xbox"
     else:
         env["LARP_PROMPTS"] = "auto"
-    for folder in (env["LARP_CACHE_DIR"], env["LARP_DATA_DIR"], os.path.join(larp_dir, "logs")):
-        os.makedirs(folder, exist_ok=True)
+    if prepare:
+        for folder in (env["LARP_CACHE_DIR"], env["LARP_DATA_DIR"], os.path.join(larp_dir, "logs")):
+            os.makedirs(folder, exist_ok=True)
     return argv, env, larp_dir
 
 
 def command_display(settings: dict) -> list[str] | None:
     try:
-        return play_command(settings)[0]
+        return play_command(settings, prepare=False)[0]
     except ValueError:
         return None
 
@@ -1152,17 +1214,34 @@ def controller_connected() -> bool:
         return False
 
 
-def optimize_plan(vram_mb: int) -> dict:
-    """Launcher-owned knobs per VRAM tier (upstream's setup table, in spirit). Controls/folders untouched."""
+def optimize_plan(vram_mb: int, vendor: str = "nvidia") -> dict:
+    """Launcher-owned knobs per VRAM tier (upstream's setup table, in spirit). Controls/folders untouched.
+
+    Picture choices follow the tier: big cards get DLSS/FSR Quality with
+    frame generation, mid cards Performance without it, small cards leave
+    the picture on the game's own automatic choices.
+    """
+    upscaler = "fsr" if vendor == "amd" else "dlss" if vendor == "nvidia" else ""
     if vram_mb >= 16384:
-        return {"profile": "x", "frame_rate": "60", "stream_auto": True, "stream_mb": 2500}
+        return {"profile": "x", "frame_rate": "60", "stream_auto": True, "stream_mb": 2500,
+                "upscaler": upscaler, "upscaler_scale": "quality",
+                "frame_generation": "4x", "mfg_unlocker": vendor != "amd" and bool(upscaler)}
     if vram_mb >= 12000:
-        return {"profile": "s", "frame_rate": "60", "stream_auto": False, "stream_mb": 3000}
+        return {"profile": "s", "frame_rate": "60", "stream_auto": False, "stream_mb": 3000,
+                "upscaler": upscaler, "upscaler_scale": "quality",
+                "frame_generation": "2x", "mfg_unlocker": False}
     if vram_mb >= 8000:
-        return {"profile": "s", "frame_rate": "60", "stream_auto": False, "stream_mb": 2500}
+        # Upstream's 8-10 GB row: series-s, stream 2500, DLSS/FSR Quality or
+        # Balanced, Frame Gen 2x. Quality is the sharper end of that row.
+        return {"profile": "s", "frame_rate": "60", "stream_auto": False, "stream_mb": 2500,
+                "upscaler": upscaler, "upscaler_scale": "quality",
+                "frame_generation": "2x", "mfg_unlocker": False}
     if vram_mb >= 6000:
-        return {"profile": "s", "frame_rate": "30", "stream_auto": False, "stream_mb": 1500}
-    return {"profile": "s", "frame_rate": "30", "stream_auto": False, "stream_mb": 1024}
+        return {"profile": "s", "frame_rate": "30", "stream_auto": False, "stream_mb": 1500,
+                "upscaler": upscaler, "upscaler_scale": "performance",
+                "frame_generation": "off", "mfg_unlocker": False}
+    return {"profile": "s", "frame_rate": "30", "stream_auto": False, "stream_mb": 1024,
+            "upscaler": "", "upscaler_scale": "", "frame_generation": "off", "mfg_unlocker": False}
 
 
 def default_settings(vram_mb: int) -> dict:
@@ -1270,10 +1349,36 @@ def _version_tuple(text: str) -> tuple[int, int, int] | None:
     return tuple(int(part) for part in match.groups()) if match else None  # type: ignore[return-value]
 
 
-def version_newer(new: str, installed: str) -> bool:
-    new_t, old_t = _version_tuple(new), _version_tuple(installed)
-    return new_t is not None and (old_t is None or new_t > old_t)
+def _tag_key(tag: str) -> tuple | None:
+    """Base, release maturity, channel hotfix/RC revision, test revision."""
+    m = re.search(r"v?(\d+)\.(\d+)\.(\d+)(?:-((?:amd|linux|arc)(?:\.?\d+|-rc\.\d+(?:-test\d+)?)?|rc\.\d+(?:-test\d+)?))?", tag or "", re.I)
+    if not m:
+        return None
+    base = tuple(map(int, m.groups()[:3]))
+    tail = (m.group(4) or "").lower()
+    rc = re.search(r"rc\.(\d+)(?:-test(\d+))?", tail)
+    if rc:
+        return (base, 0, int(rc.group(1)), 1000000 if rc.group(2) is None else int(rc.group(2)))
+    rev = re.fullmatch(r"(?:amd|linux|arc)\.?(\d+)", tail)
+    if rev:
+        return (base, 1, int(rev.group(1)), 0)
+    return (base, 2, 0, 0)
 
+
+def version_newer(new: str, installed: str) -> bool:
+    a, b = _tag_key(new), _tag_key(installed)
+    if a is None:
+        return False
+    if b is None or a[0] != b[0]:
+        return b is None or a[0] > b[0]
+    # Historical numbered vendor builds are separate channels, not generic
+    # prereleases. Never replace one with another platform or an ambiguous
+    # same-base stable build. Release candidates do upgrade to final stable.
+    if a[1] == 1 or b[1] == 1:
+        channel = r"-(amd|linux|arc)\.?\d+\b"
+        x, y = re.search(channel,new,re.I), re.search(channel,installed,re.I)
+        return bool(a[1] == b[1] == 1 and x and y and x[1].lower()==y[1].lower() and a>b)
+    return a>b
 
 def updates_dir(larp_dir: str) -> str:
     """The sibling Larp-updates folder the zips are staged in (created on demand)."""
@@ -1344,31 +1449,22 @@ def _latest_release_data() -> dict:
 
 
 def _pick_platform_asset(release: dict, suffix: str, vendor: str | None = None) -> dict | None:
-    """This platform's UPDATE/FULL asset in one release, or None.
-
-    Windows: AMD systems get the windows-amd build, everyone else the generic
-    (NVIDIA) build — never the other vendor's. Linux has a single build for
-    all vendors (AMD FSR 4 capability comes from the Proton choice upstream),
-    preferring the generic asset over an amd-specific one if both ever exist.
-    """
-    if vendor is None:
-        vendor = gpu_vendor()
-    token = "windows" if WINDOWS else "linux"
-
-    def _ok(name: str) -> bool:
-        low = name.lower()
-        if not low.endswith(f"-{suffix}.zip") or token not in low:
-            return False
-        if WINDOWS:
-            return ("amd" in low) if vendor == "amd" else ("amd" not in low)
-        return "windows" not in low
-
-    assets = [a for a in release.get("assets", []) if _ok(a.get("name", ""))]
+    """Match the explicit platform suffix; architecture amd64 is not a GPU vendor."""
+    vendor = gpu_vendor() if vendor is None else vendor
     if WINDOWS:
-        return assets[0] if assets else None
-    assets.sort(key=lambda a: "amd" in a.get("name", "").lower())
-    return assets[0] if assets else None
-
+        suffixes = {
+            "nvidia": ("windows", "windows-nvidia"),
+            "amd": ("windows-amd",),
+            "intel": ("windows-arc", "windows-intel"),
+        }.get(vendor, ())
+    else:
+        suffixes = ("linux",)
+    for token in suffixes:
+        ending = f"-{token}-{suffix}.zip".lower()
+        matches = [a for a in release.get("assets", []) if a.get("name", "").lower().endswith(ending)]
+        if matches:
+            return sorted(matches, key=lambda a: a["name"].lower())[0]
+    return None
 
 def _asset_sha256(asset: dict) -> str:
     """The asset's SHA-256 digest, or ValueError. Fail closed: an asset with
@@ -1381,19 +1477,8 @@ def _asset_sha256(asset: dict) -> str:
 
 
 def _release_version_key(release: dict) -> tuple:
-    """Ordering key for choosing among same-channel releases: base version,
-    then channel revision (amd.10 > amd.2; a plain stable tag is revision 0),
-    then creation time. List order alone is not trusted — publish order and
-    version order can disagree (a hotfix prerelease published later)."""
-    tag = str(release.get("tag_name", "") or "").lower()
-    match = re.match(r"v?(\d+(?:\.\d+){0,3})(?:-([a-z]+)\.?(\d*))?", tag)
-    if not match:
-        return ((0, 0, 0, 0), 0, str(release.get("created_at", "") or ""))
-    base = tuple(int(part) for part in match.group(1).split("."))
-    base = (base + (0, 0, 0, 0))[:4]
-    revision = int(match.group(3)) if match.group(3) else 0
-    return (base, revision, str(release.get("created_at", "") or ""))
-
+    key = _tag_key(str(release.get("tag_name") or ""))
+    return (key or ((0, 0, 0), 0, 0, 0), str(release.get("created_at") or ""))
 
 def _platform_release(suffix: str) -> tuple[dict, dict]:
     """(release, asset) for this platform's `suffix` zip (\"update\" or \"full\").
@@ -1404,7 +1489,9 @@ def _platform_release(suffix: str) -> tuple[dict, dict]:
     """
     label = "Windows" if WINDOWS else "Linux"
     vendor = gpu_vendor()
-    if WINDOWS and vendor != "amd":
+    if WINDOWS and vendor not in ("nvidia", "amd", "intel"):
+        raise ValueError("GPU vendor could not be identified; no package selected. Check your display driver or CNF_GPU_VENDOR.")
+    if WINDOWS and vendor in ("nvidia", "intel"):
         data = _latest_release_data()
         asset = _pick_platform_asset(data, suffix, vendor)
         if not asset:
@@ -1416,7 +1503,7 @@ def _platform_release(suffix: str) -> tuple[dict, dict]:
         candidates = []
         for release in releases:
             asset = _pick_platform_asset(release, suffix, vendor)
-            if asset:
+            if asset and not re.search(r"(?:^|-)rc\.", str(release.get("tag_name", "")), re.I):
                 candidates.append((_release_version_key(release), release, asset))
         if candidates:
             # Highest version wins, not whichever the list happens to put first.
@@ -1446,6 +1533,47 @@ def check_latest_full() -> dict:
             "url": asset["browser_download_url"], "size": asset.get("size", 0),
             "sha256": _asset_sha256(asset),
             "body": data.get("body") or ""}
+
+
+def _self_update_asset(release: dict, bundled: bool, windows: bool = True) -> dict | None:
+    """The release asset for this install shape, or None.
+
+    The bundled zip (with python\\) is Windows-only; Linux and slim
+    installs take the plain zip. Both carry the same stub, which falls
+    through to system Python when python\\ is absent.
+    """
+    assets = [a for a in release.get("assets", [])
+              if str(a.get("name", "")).startswith("cnf-launcher-") and str(a.get("name", "")).endswith(".zip")]
+    if bundled and windows:
+        return next((a for a in assets if a["name"].endswith("-bundled.zip")), None)
+    return next((a for a in assets if not a["name"].endswith("-bundled.zip")), None)
+
+
+def check_self_update(bundled: bool | None = None, windows: bool | None = None) -> dict:
+    """The newest stable CNF Launcher release and whether it beats this build.
+
+    Returns {"tag", "current", "available", "asset_name", "url", "page_url",
+    "size", "sha256", "body"}; raises ValueError with a plain sentence.
+    Fail-closed on the asset digest, like the upstream update path.
+    """
+    if bundled is None:
+        bundled = os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                              "python", "pythonw.exe"))
+    if windows is None:
+        windows = WINDOWS
+    data = _fetch_github(SELF_REPO_API)
+    tag = data.get("tag_name", "")
+    asset = _self_update_asset(data, bundled, windows)
+    if not asset:
+        raise ValueError("the latest CNF Launcher release has no download for this setup")
+    sha = _asset_sha256(asset)
+    current = _version_tuple(LAUNCHER_VERSION)
+    newest = _version_tuple(tag)
+    return {"tag": tag, "current": LAUNCHER_VERSION,
+            "available": bool(newest and current and newest > current),
+            "asset_name": asset["name"], "url": asset["browser_download_url"],
+            "page_url": f"https://github.com/dexifried/cnf-launcher/releases/tag/{tag}",
+            "size": asset.get("size", 0), "sha256": sha, "body": data.get("body") or ""}
 
 
 def sha256_of(path: str) -> str:
@@ -1942,3 +2070,659 @@ def open_folder(path: str) -> None:
         subprocess.Popen(["open", path])
     else:
         subprocess.Popen(["xdg-open", path])
+
+
+# ---------------------------------------------------------------- VODKA runner (Windows portable)
+VODKA_RELEASE_API = "https://api.github.com/repos/skuza-oss/vodka/releases/latest"
+VODKA_RELEASE_PAGE = "https://github.com/skuza-oss/vodka/releases"
+VODKA_RESOLUTIONS = ("", "1280x720", "1920x1080", "2560x1440", "3440x1440", "3840x2160")
+
+def vodka_root(settings_path=None):
+    # A fixture/settings override gets its own runner data as well.
+    return os.path.join(os.path.dirname(os.path.abspath(settings_path or config_path())), "vodka")
+
+def vodka_config(settings_path=None):
+    root = vodka_root(settings_path)
+    cfg = {"folder": "", "tag": "", "console": "s", "fps": "60", "resolution": ""}
+    try:
+        with open(os.path.join(root, "runner.json"), encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return cfg
+    if not isinstance(data, dict):
+        return cfg
+    for k in ("folder", "tag"):
+        if isinstance(data.get(k), str):
+            cfg[k] = data[k].strip()
+    for k, choices in (("console", ("s", "x")), ("fps", FRAME_RATES), ("resolution", VODKA_RESOLUTIONS)):
+        if data.get(k) in choices:
+            cfg[k] = data[k]
+    return cfg
+
+def _vodka_save_config(cfg, settings_path=None):
+    import tempfile
+    root = vodka_root(settings_path)
+    os.makedirs(root, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=root, prefix=".runner-", suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2)
+        os.replace(tmp, os.path.join(root, "runner.json"))
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+def _paths_overlap(a, b):
+    if not a or not b:
+        return False
+    a, b = (os.path.normcase(os.path.realpath(x)) for x in (a, b))
+    try:
+        return os.path.commonpath([a,b]) in (a,b)
+    except ValueError: # different drives
+        return False
+
+def vodka_validate_folder(folder, settings, settings_path=None):
+    if not WINDOWS:
+        raise ValueError("Vodka integration currently supports Windows only.")
+    if not isinstance(folder, str) or not folder.strip() or not os.path.isabs(folder.strip()):
+        raise ValueError("Choose an absolute folder containing vodka.exe.")
+    folder = os.path.realpath(folder.strip())
+    if not os.path.isfile(os.path.join(folder, "vodka.exe")):
+        raise ValueError("The folder must contain vodka.exe.")
+    for other in (settings.get("larp_dir"), settings.get("game_dir")):
+        if _paths_overlap(folder, other):
+            raise ValueError("Use a dedicated Vodka folder outside CNF and the game folder.")
+    if _paths_overlap(folder, os.path.join(vodka_root(settings_path), "userdata")):
+        raise ValueError("The runtime folder must be separate from managed save data.")
+    return folder
+
+def vodka_data_settings(settings, settings_path=None):
+    root = os.path.join(vodka_root(settings_path), "userdata")
+    for other in (settings.get("larp_dir"), settings.get("game_dir")):
+        if _paths_overlap(root, other):
+            raise ValueError("Vodka's data folder overlaps the game or CNF installation.")
+    return {**settings, "larp_dir": root}
+
+def vodka_configure(body, settings, settings_path=None):
+    cfg = vodka_config(settings_path)
+    if "folder" in body:
+        folder = vodka_validate_folder(body["folder"], settings, settings_path)
+        if folder != cfg["folder"]:
+            cfg.update(folder=folder, tag="")
+    for k, allowed in (("console", ("s", "x")), ("fps", FRAME_RATES), ("resolution", VODKA_RESOLUTIONS)):
+        if k in body:
+            if body[k] not in allowed:
+                raise ValueError("Invalid Vodka launch option: " + k)
+            cfg[k] = body[k]
+    _vodka_save_config(cfg, settings_path)
+    return cfg
+
+class VodkaSetupError(ValueError):
+    """Name the missing prerequisite so a UI does not have to parse translated text."""
+    def __init__(self, step, message):
+        super().__init__(message)
+        self.step = step
+
+
+def vodka_command(settings, settings_path=None, *, prepare=False):
+    cfg = vodka_config(settings_path)
+    folder = vodka_validate_folder(cfg["folder"], settings, settings_path)
+    if not os.path.isfile(os.path.join(folder, "D3D12", "D3D12Core.dll")):
+        raise VodkaSetupError("direct3d", "Install the Direct3D runtime using Vodka's official launcher first.")
+    if not game_exe_present(settings["game_dir"]):
+        raise VodkaSetupError("game", "Choose your game folder first in Settings.")
+    isolated = vodka_data_settings(settings, settings_path)
+    data, cache = data_dir(isolated), os.path.join(isolated["larp_dir"], "cache")
+    env = {k:v for k,v in os.environ.items() if not k.upper().startswith("LARP_")}
+    env.update(LARP_DATA_DIR=data, LARP_CACHE_DIR=cache, LARP_FRAME_RATE=cfg["fps"])
+    if cfg["resolution"]:
+        env["LARP_RESOLUTION"] = cfg["resolution"]
+    # Optional components use Vodka's documented folders; no CNF DLLs or flags.
+    for key, relative in (("LARP_DLSS_PATH","dlss"), ("LARP_STREAMLINE_DIR","streamline"), ("LARP_FSR_PATH","fsr")):
+        candidate = os.path.join(folder,relative)
+        if os.path.exists(candidate):
+            env[key] = candidate
+    argv = [os.path.join(folder,"vodka.exe"),"run",os.path.join(settings["game_dir"],EXPECTED_EXE),"--execute","--console","series-s" if cfg["console"]=="s" else "series-x"]
+    if prepare:
+        for directory in (data,cache,logs_dir(isolated)):
+            os.makedirs(directory,exist_ok=True)
+    return argv,env,folder
+
+def vodka_latest():
+    rel = _fetch_github(VODKA_RELEASE_API)
+    tag = rel.get("tag_name","")
+    if not re.fullmatch(r"v\d+\.\d+\.\d+",tag) or rel.get("prerelease") or rel.get("draft"):
+        raise ValueError("No stable Vodka release found.")
+    asset = next((x for x in rel.get("assets",[]) if x.get("name")=="vodka-win64.zip"),None)
+    expected_url = f"https://github.com/skuza-oss/vodka/releases/download/{tag}/vodka-win64.zip"
+    if not asset or asset.get("browser_download_url") != expected_url:
+        raise ValueError("Official portable Vodka ZIP not found.")
+    return {"tag":tag,"asset_name":"vodka-win64.zip","url":expected_url,"sha256":_asset_sha256(asset),"size":asset.get("size",0),"body":rel.get("body") or ""}
+
+def vodka_install_verified(info, zip_path, settings, settings_path=None):
+    """Publish a new version directory only after verifying and extracting into an empty staging folder."""
+    import shutil, tempfile, stat
+    if not WINDOWS:
+        raise ValueError("Vodka integration currently supports Windows only.")
+    if not re.fullmatch(r"v\d+\.\d+\.\d+",info.get("tag","")) or not re.fullmatch(r"[0-9a-f]{64}",info.get("sha256","")):
+        raise ValueError("Unverified Vodka release.")
+    if sha256_of(zip_path) != info["sha256"]:
+        raise ValueError("Vodka ZIP checksum mismatch. Nothing installed.")
+    base = os.path.join(vodka_root(settings_path),"runtimes")
+    for other in (settings.get("larp_dir"),settings.get("game_dir")):
+        if _paths_overlap(base,other):
+            raise ValueError("Managed Vodka folder overlaps an existing installation.")
+    os.makedirs(base,exist_ok=True)
+    dest = os.path.join(base,info["tag"])
+    if os.path.exists(dest):
+        raise ValueError("This Vodka version already exists. Select its folder, or leave it intact and choose a newer version.")
+    stage = tempfile.mkdtemp(prefix=".install-",dir=base)
+    try:
+        with zipfile.ZipFile(zip_path) as zf:
+            seen=set()
+            if sum(x.file_size for x in zf.infolist())>2*1024**3:
+                raise ValueError("Vodka ZIP exceeds the extraction limit.")
+            for item in zf.infolist():
+                name=item.filename.replace("\\","/").rstrip("/")
+                parts=name.split("/")
+                if not name or any(not p or p in (".","..") or p.rstrip(" .")!=p or re.search(r'[:<>"|?*\x00-\x1f]',p) or re.fullmatch(r"(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?",p,re.I) for p in parts):
+                    raise ValueError("Unsafe path in Vodka ZIP.")
+                if stat.S_ISLNK(item.external_attr>>16):
+                    raise ValueError("Symlink in Vodka ZIP.")
+                if parts[0].lower() in ("data","cache","profiles","save-snapshots","userdata"):
+                    raise ValueError("Unexpected user data in release ZIP.")
+                key=name.casefold()
+                if key in seen:
+                    raise ValueError("Duplicate path in Vodka ZIP.")
+                seen.add(key)
+                target=os.path.join(stage,*parts)
+                if item.is_dir():
+                    os.makedirs(target,exist_ok=True)
+                else:
+                    os.makedirs(os.path.dirname(target),exist_ok=True)
+                    with zf.open(item) as src,open(target,"xb") as dst:
+                        shutil.copyfileobj(src,dst)
+        if not all(os.path.isfile(os.path.join(stage,n)) for n in ("vodka.exe","vodka-launcher.exe")):
+            raise ValueError("Vodka executables missing from portable ZIP.")
+        with open(os.path.join(stage,".cnf-vodka-release.json"),"x",encoding="utf-8") as manifest:
+            json.dump({"tag":info["tag"],"sha256":info["sha256"]},manifest)
+        os.rename(stage,dest)
+        cfg=vodka_config(settings_path)
+        cfg.update(folder=dest,tag=info["tag"])
+        _vodka_save_config(cfg,settings_path)
+        return dest
+    finally:
+        if os.path.isdir(stage):
+            shutil.rmtree(stage)
+
+def vodka_dependency_command(settings, settings_path=None):
+    """Use the verified release's own downloader, never a script from an arbitrary selected folder."""
+    cfg=vodka_config(settings_path)
+    folder=vodka_validate_folder(cfg["folder"],settings,settings_path)
+    tag=cfg["tag"]
+    if not re.fullmatch(r"v\d+\.\d+\.\d+",tag) or os.path.normcase(folder)!=os.path.normcase(os.path.realpath(os.path.join(vodka_root(settings_path),"runtimes",tag))):
+        raise ValueError("Automatic dependency setup requires a managed Vodka installation. For an existing folder use Vodka's official setup.")
+    archive=os.path.join(vodka_root(settings_path),"downloads",tag,"vodka-win64.zip")
+    script=os.path.join(folder,"scripts","get-runtimes.ps1")
+    try:
+        with open(os.path.join(folder,".cnf-vodka-release.json"),encoding="utf-8") as f:
+            manifest=json.load(f)
+        if manifest.get("tag")!=tag or not re.fullmatch(r"[0-9a-f]{64}",manifest.get("sha256","")) or sha256_of(archive)!=manifest["sha256"]:
+            raise ValueError("Managed release archive no longer verifies.")
+        with zipfile.ZipFile(archive) as z, open(script,"rb") as f:
+            if z.read("scripts/get-runtimes.ps1")!=f.read():
+                raise ValueError("Vodka's runtime setup script differs from the verified release.")
+    except (OSError,KeyError,zipfile.BadZipFile) as err:
+        raise ValueError("The verified setup script or release archive is missing.") from err
+    # The dependency script is part of the official, verified portable release.
+    # Its own pinned publisher hashes and license handling remain authoritative.
+    ps=os.path.join(os.environ.get("SystemRoot",r"C:\Windows"),"System32","WindowsPowerShell","v1.0","powershell.exe")
+    # Use a process-only policy for the verified locally extracted script.
+    return [ps,"-NoProfile","-NonInteractive","-ExecutionPolicy","RemoteSigned","-File",script,"-Destination",folder,"-Components","D3D12"],folder
+
+# Shared launcher preferences, deliberately independent of runtime INI files.
+SHARED_SETTING_KEYS = frozenset(("game_dir","avatar","background","discord_enabled","discord_client_id","language","auto_backup","checkpoint_backups"))
+def save_shared_settings(current, patch, path=None):
+    if not isinstance(patch,dict) or not set(patch) <= SHARED_SETTING_KEYS:
+        raise ValueError("Only shared launcher preferences are accepted here.")
+    if "game_dir" in patch:
+        folder=patch["game_dir"]
+        if not isinstance(folder,str) or not game_exe_present(folder.strip()):
+            raise ValueError("Choose the folder containing the game executable.")
+        cfg=vodka_config(path)
+        if _paths_overlap(folder,cfg["folder"]) or _paths_overlap(folder,vodka_root(path)):
+            raise ValueError("The game folder must stay separate from Vodka.")
+    save_settings({**current,**patch},path,write_runtime=False)
+
+
+# Runner preference belongs to the launcher, not either runtime's configuration.
+def runtime_preference_path(settings_path=None):
+    return os.path.abspath(settings_path or config_path())+".runtime.json"
+
+def selected_runtime(settings_path=None):
+    try:
+        with open(runtime_preference_path(settings_path),encoding="utf-8") as f:
+            data=json.load(f)
+        choice=data.get("runtime") if isinstance(data,dict) else None
+    except (OSError,ValueError):
+        choice=None
+    return "vodka" if WINDOWS and choice=="vodka" else "cnf"
+
+def save_runtime_preference(choice,settings_path=None):
+    if choice not in ("cnf","vodka"):
+        raise ValueError("Choose CNF or Vodka.")
+    if choice=="vodka" and not WINDOWS:
+        raise ValueError("Vodka integration is currently Windows-only.")
+    import tempfile
+    target=runtime_preference_path(settings_path)
+    folder=os.path.dirname(target)
+    os.makedirs(folder,exist_ok=True)
+    fd,tmp=tempfile.mkstemp(dir=folder,prefix=".runtime-",suffix=".json")
+    try:
+        with os.fdopen(fd,"w",encoding="utf-8") as f:
+            json.dump({"runtime":choice},f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp,target)
+    finally:
+        if os.path.exists(tmp):os.remove(tmp)
+
+
+# ---- Cross-runtime progression (launcher-owned, opt-in, reviewed format pair).
+# Sources: larpcity/larp v1.3.1 xgamesave.rs; skuza-oss/vodka v0.7.0
+# xgamesave/layout.rs and launcher/src-tauri/src/save_import.rs.
+SYNC_CNF_TAGS = ("v1.3.1",)
+SYNC_VODKA_TAGS = ("v0.7.0",)
+_SYNC_USER = "0009000000000001"
+_SYNC_TITLE = "00000000-0000-0000-0000-00007952987a"
+_SYNC_SLOT = re.compile(r"(?:Player|SARC[0-9]{4})~[0-9a-fA-F]{16}",re.I)
+
+def _sync_json_write(path,value):
+    import tempfile
+    os.makedirs(os.path.dirname(path),exist_ok=True)
+    fd,tmp=tempfile.mkstemp(dir=os.path.dirname(path),prefix=".sync-")
+    try:
+        with os.fdopen(fd,"w",encoding="utf-8") as f:
+            json.dump(value,f,indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp,path)
+    finally:
+        if os.path.exists(tmp):os.unlink(tmp)
+
+def _sync_state_path(settings,settings_path):
+    pid=settings.get("active_profile","default")
+    if not re.fullmatch(r"[a-z0-9-]+",pid):raise ValueError("Invalid profile.")
+    return os.path.join(os.path.dirname(os.path.abspath(settings_path or config_path())),"save-sync",pid+".json")
+
+def sync_record(settings,settings_path=None):
+    try:
+        with open(_sync_state_path(settings,settings_path),encoding="utf-8") as f:r=json.load(f)
+        if not isinstance(r,dict) or r.get("mode") not in ("independent","manual","auto"):raise ValueError("Invalid save sync record.")
+        return r
+    except FileNotFoundError:
+        return {"mode":"independent"}
+    except (ValueError,OSError):
+        # Do not silently reset a potentially active synchronization policy.
+        return {"mode":"independent","error":"Save sync preference is unreadable. Re-select a mode before using sync."}
+
+def sync_set_mode(settings,settings_path,mode):
+    if mode not in ("independent","manual","auto"):raise ValueError("Invalid save sync mode.")
+    if mode!="independent" and not WINDOWS:raise ValueError("Save sync is Windows-only.")
+    r=sync_record(settings,settings_path)
+    r.pop("error",None)
+    r["mode"]=mode
+    _sync_json_write(_sync_state_path(settings,settings_path),r)
+
+def _sync_plain(path, directory=None):
+    import stat
+    st=os.lstat(path)
+    if stat.S_ISLNK(st.st_mode) or getattr(st,"st_file_attributes",0)&0x400:
+        raise ValueError("Save sync refuses links or junctions: "+str(path))
+    if not (stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode)):
+        raise ValueError("Unsupported file in save tree.")
+    if directory is not None and bool(stat.S_ISDIR(st.st_mode))!=directory:
+        raise ValueError("Unexpected save path type: "+str(path))
+    return st
+
+def _sync_check_path(path):
+    # Inspect every existing ancestor, not only the leaf.
+    path=os.path.abspath(path)
+    chain=[]
+    while True:
+        chain.append(path)
+        parent=os.path.dirname(path)
+        if parent==path:break
+        path=parent
+    for p in reversed(chain):
+        if os.path.lexists(p):_sync_plain(p,True)
+
+def _sync_roots(settings,settings_path):
+    if not WINDOWS:raise ValueError("Save sync is Windows-only.")
+    if larp_version(settings["larp_dir"]) not in SYNC_CNF_TAGS or vodka_config(settings_path)["tag"] not in SYNC_VODKA_TAGS:
+        raise ValueError("Save sync paused: this runtime version pair has not been format-reviewed (CNF v1.3.1 / Vodka v0.7.0). Choose Independent to play without sync.")
+    if not os.path.isfile(larp_exe(settings["larp_dir"])):
+        raise ValueError("Choose a valid CNF installation first.")
+    cfg=vodka_config(settings_path)
+    vodka_validate_folder(cfg["folder"],settings,settings_path)
+    isolated=vodka_data_settings(settings,settings_path)
+    roots={k:os.path.abspath(os.path.join(data_dir(v),"7952987A","saves")) for k,v in (("cnf",settings),("vodka",isolated))}
+    if _paths_overlap(roots["cnf"],roots["vodka"]):raise ValueError("Save folders overlap.")
+    for root in roots.values():_sync_check_path(root)
+    return roots
+
+def _sync_slot_name(name):
+    bs=name.encode("utf-8")
+    h=0xcbf29ce484222325
+    for b in bs:h=((h^b)*0x100000001b3)&0xffffffffffffffff
+    readable="".join(chr(b) if (48<=b<=57 or 65<=b<=90 or 97<=b<=122 or b in (45,95)) else "%"+format(b,"02X") for b in bs)[:100]
+    return readable+"~"+format(h,"016x")
+
+def _sync_manifest(path,slot):
+    import struct
+    try:
+        p=os.path.join(path,"manifest")
+        st=_sync_plain(p,False)
+        if st.st_size>1024*1024:return False
+        with open(p,"rb") as f:raw=f.read()
+        fields=[]
+        while raw:
+            if len(raw)<4:return False
+            n=struct.unpack("<I",raw[:4])[0]
+            if n>len(raw)-4:return False
+            fields.append(raw[4:4+n].decode("utf-8"))
+            raw=raw[4+n:]
+        if len(fields)<3 or _sync_slot_name(fields[0]).lower()!=slot.lower():return False
+        count=os.path.join(path,"blobs")
+        if os.path.lexists(count):
+            if _sync_plain(count,False).st_size!=4:return False
+            with open(count,"rb") as f:
+                if f.read()!=struct.pack("<I",len(fields)-2):return False
+        for i in range(len(fields)-2):
+            if _sync_plain(os.path.join(path,str(i)),False).st_size<=0:return False
+        return True
+    except (FileNotFoundError,UnicodeError,struct.error):
+        return False
+
+def _sync_slots(root):
+    # Only Player and committed SARC story containers. Do not copy settings
+    # containers, legacy layouts, storage, caches, or other title/user trees.
+    title=os.path.join(root,_SYNC_USER,_SYNC_TITLE)
+    _sync_check_path(title)
+    if not os.path.isdir(title):return []
+    slots=[]
+    for name in sorted(os.listdir(title),key=str.lower):
+        if re.fullmatch(r"Player|SARC[0-9]{4}",name,re.I):
+            raise ValueError("Legacy story save detected. Load it in its original runtime to migrate before syncing.")
+        if not _SYNC_SLOT.fullmatch(name):continue
+        path=os.path.join(title,name)
+        _sync_plain(path,True)
+        versions=[]
+        for child in os.listdir(path):
+            if re.fullmatch(r"v[1-9][0-9]*",child):
+                _sync_plain(os.path.join(path,child),True)
+                versions.append((int(child[1:]),child))
+            else:
+                raise ValueError("Uncommitted or unknown save data in "+name+". Load and close the original runtime first.")
+        if not versions or not _sync_manifest(os.path.join(path,max(versions)[1]),name):
+            raise ValueError("Incomplete committed save in "+name+". Choose a healthy backup first.")
+        slots.append((name,path))
+    return slots
+
+def _sync_hash_tree(path, digest, prefix):
+    import hashlib
+    _sync_plain(path,True)
+    for folder,dirs,files in os.walk(path,followlinks=False):
+        dirs.sort();files.sort()
+        for name in dirs:
+            _sync_plain(os.path.join(folder,name),True)
+        for name in files:
+            p=os.path.join(folder,name)
+            st=_sync_plain(p,False)
+            rel=prefix+"/"+os.path.relpath(p,path).replace("\\","/").lower()
+            digest.update(json.dumps([rel,st.st_size]).encode("utf-8")+b"\0")
+            with open(p,"rb") as f:
+                while chunk:=f.read(1024*1024):digest.update(chunk)
+            after=_sync_plain(p,False)
+            if (st.st_size,st.st_mtime_ns)!=(after.st_size,after.st_mtime_ns):
+                raise ValueError("Save changed while reading. Close the game and try again.")
+
+def _sync_fingerprint(root):
+    import hashlib
+    slots=_sync_slots(root)
+    if not slots:return None
+    digest=hashlib.sha256()
+    for name,path in slots:_sync_hash_tree(path,digest,name.lower())
+    return digest.hexdigest()
+
+def _sync_inspect(settings,settings_path):
+    roots=_sync_roots(settings,settings_path)
+    for path in roots.values():
+        # An interrupted two-rename transaction requires manual recovery.
+        if os.path.exists(os.path.join(os.path.dirname(path),".cnf-sync-journal.json")):
+            raise ValueError("An interrupted save sync needs recovery. See .cnf-sync-journal.json beside the saves folder. No new transfer will run.")
+    hashes={k:_sync_fingerprint(v) for k,v in roots.items()}
+    record=sync_record(settings,settings_path)
+    base=record.get("baseline") if record.get("roots")==roots else None
+    return roots,hashes,base,record
+
+def _sync_direction(hashes,base):
+    a,b=hashes["cnf"],hashes["vodka"]
+    if a==b:return "same"
+    if base is None:
+        if a and not b:return "cnf"
+        if b and not a:return "vodka"
+        return "conflict"
+    if a==base and b and b!=base:return "vodka"
+    if b==base and a and a!=base:return "cnf"
+    # Deletions never propagate, and two independently changed trees conflict.
+    return "conflict"
+
+def sync_inspect(settings,settings_path=None):
+    roots,hashes,base,record=_sync_inspect(settings,settings_path)
+    backups={}
+    for runtime,root in roots.items():
+        parent=os.path.dirname(root)
+        backups[runtime]=[]
+        if os.path.isdir(parent):
+            for name in os.listdir(parent):
+                path=os.path.join(parent,name)
+                if re.fullmatch(r"saves-backup-[0-9a-f]{32}",name):
+                    _sync_plain(path,True)
+                    backups[runtime].append({"path":path,"time":os.path.getmtime(path)})
+            backups[runtime].sort(key=lambda x:x["time"],reverse=True)
+    return {"mode":record["mode"],"profile_id":settings["active_profile"],"hashes":hashes,"direction":_sync_direction(hashes,base),
+            "roots":roots,"backups":backups}
+
+def _sync_copy_plain(source,target):
+    import shutil
+    _sync_plain(source,True)
+    os.mkdir(target)
+    for item in os.scandir(source):
+        st=_sync_plain(item.path)
+        if item.is_dir(follow_symlinks=False):_sync_copy_plain(item.path,os.path.join(target,item.name))
+        else:shutil.copy2(item.path,os.path.join(target,item.name))
+
+def _sync_mark(settings,settings_path,roots,fingerprint,record):
+    record={**record,"roots":roots,"baseline":fingerprint}
+    _sync_json_write(_sync_state_path(settings,settings_path),record)
+
+def sync_transfer(settings,settings_path,source,expected):
+    import shutil,tempfile,uuid
+    if source not in ("cnf","vodka"):raise ValueError("Choose a source runtime.")
+    roots,hashes,base,record=_sync_inspect(settings,settings_path)
+    if expected!=hashes:raise ValueError("Saves changed since review. Check again before transferring.")
+    dest="vodka" if source=="cnf" else "cnf"
+    if not hashes[source]:raise ValueError("Source contains no compatible committed saves.")
+    if not any(re.match(r"SARC[0-9]{4}~",n,re.I) for n,_ in _sync_slots(roots[source])):
+        raise ValueError("Source has no committed story slot.")
+    if hashes[source]==hashes[dest]:
+        _sync_mark(settings,settings_path,roots,hashes[source],record)
+        return "Progress already matches."
+    # Independent launcher recovery copies of both original trees, even if
+    # the destination rename backup or runtime installation is later lost.
+    for runtime in ("cnf","vodka"):
+        cfg=settings if runtime=="cnf" else vodka_data_settings(settings,settings_path)
+        safety_backup(cfg,settings_path,runtime,"transfer")
+    target=roots[dest]
+    parent=os.path.dirname(target)
+    os.makedirs(parent,exist_ok=True)
+    _sync_check_path(parent)
+    stage=tempfile.mkdtemp(prefix=".cnf-sync-",dir=parent)
+    staged=os.path.join(stage,"saves")
+    backup=os.path.join(parent,"saves-backup-"+uuid.uuid4().hex)
+    journal=os.path.join(parent,".cnf-sync-journal.json")
+    installed=False
+    journaled=False
+    try:
+        if os.path.isdir(target):_sync_copy_plain(target,staged)
+        else:os.mkdir(staged)
+        title=os.path.join(staged,_SYNC_USER,_SYNC_TITLE)
+        os.makedirs(title,exist_ok=True)
+        for name,path in _sync_slots(staged):shutil.rmtree(path)
+        for name,path in _sync_slots(roots[source]):_sync_copy_plain(path,os.path.join(title,name))
+        if _sync_fingerprint(staged)!=hashes[source]:raise ValueError("Staged save verification failed.")
+        if {k:_sync_fingerprint(v) for k,v in roots.items()}!=hashes:raise ValueError("Saves changed during staging. Transfer cancelled.")
+        _sync_json_write(journal,{"destination":target,"backup":backup,"staged":staged})
+        journaled=True
+        moved=False
+        if os.path.isdir(target):
+            os.replace(target,backup)
+            moved=True
+        try:
+            os.replace(staged,target)
+        except OSError:
+            if moved:os.replace(backup,target)
+            os.unlink(journal);journaled=False
+            raise
+        installed=True
+        # Destination is now verified. Original whole save tree is retained.
+        _sync_mark(settings,settings_path,roots,hashes[source],record)
+        os.unlink(journal);journaled=False
+        return "Progress synchronized. Previous destination saves retained at "+backup if moved else "Progress synchronized into the empty destination."
+    finally:
+        if not journaled:shutil.rmtree(stage,ignore_errors=True)
+
+def sync_before_launch(settings,settings_path,target):
+    record=sync_record(settings,settings_path)
+    if record.get("error"):raise ValueError(record["error"])
+    if record["mode"]!="auto":return ""
+    roots,hashes,base,record=_sync_inspect(settings,settings_path)
+    direction=_sync_direction(hashes,base)
+    if direction=="conflict":
+        raise ValueError("Save conflict: open Settings > Saves > Check progress and choose the source. No saves were changed.")
+    if direction=="same":
+        if hashes["cnf"] and base!=hashes["cnf"]:_sync_mark(settings,settings_path,roots,hashes["cnf"],record)
+        return ""
+    if direction==target:return "" # newest progress is already on the selected runtime
+    return sync_transfer(settings,settings_path,direction,hashes)
+
+def sync_require_idle_processes():
+    import csv,subprocess
+    if not WINDOWS:raise ValueError("Save sync is Windows-only.")
+    try:
+        result=subprocess.run(["tasklist.exe","/FO","CSV","/NH"],capture_output=True,text=True,errors="replace",timeout=8,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0),check=True)
+    except (OSError,subprocess.SubprocessError) as err:
+        raise ValueError("Cannot verify that both runtimes are closed.") from err
+    for row in csv.reader(result.stdout.splitlines()):
+        if row and row[0].lower() in ("larp.exe","vodka.exe",EXPECTED_EXE.lower()):
+            raise ValueError("Close both runtimes completely before syncing saves.")
+
+def sync_guard_recovery(settings,settings_path,target):
+    """Do not let a launch/restore create new saves over an interrupted transfer."""
+    if not WINDOWS:return
+    isolated=settings if target=="cnf" else vodka_data_settings(settings,settings_path)
+    journal=os.path.join(data_dir(isolated),"7952987A",".cnf-sync-journal.json")
+    if os.path.lexists(journal):
+        raise ValueError("Interrupted save transfer: recover the original save tree using "+journal+" before launching or restoring.")
+
+
+# ---- Launcher-owned recovery copies, outside both runtime installations.
+_SAFETY_LOCK = threading.RLock()
+_SAFETY_PARTS = ("saves","storage")
+
+def safety_root(settings_path=None):
+    return os.path.join(os.path.dirname(os.path.abspath(settings_path or config_path())),"safety-backups")
+
+def _safety_digest(container):
+    import hashlib
+    digest=hashlib.sha256()
+    files=0
+    for part in _SAFETY_PARTS:
+        root=os.path.join(container,part)
+        if not os.path.lexists(root):continue
+        _sync_plain(root,True)
+        for folder,dirs,names in os.walk(root,followlinks=False):
+            dirs.sort();names.sort()
+            rel=os.path.relpath(folder,container).replace("\\","/")
+            digest.update(json.dumps(["dir",rel]).encode()+b"\0")
+            for name in dirs:_sync_plain(os.path.join(folder,name),True)
+            for name in names:
+                path=os.path.join(folder,name)
+                st=_sync_plain(path,False)
+                digest.update(json.dumps(["file",rel+"/"+name,st.st_size]).encode()+b"\0")
+                with open(path,"rb") as f:
+                    while chunk:=f.read(1024*1024):digest.update(chunk)
+                after=_sync_plain(path,False)
+                if (st.st_size,st.st_mtime_ns)!=(after.st_size,after.st_mtime_ns):
+                    raise ValueError("Save changed during backup; will retry at the next safe point.")
+                files+=1
+    return digest.hexdigest() if files else None
+
+def safety_backup(settings,settings_path,runtime,reason):
+    """Verified, deduplicated recovery copies. Never remove a live save."""
+    import tempfile,shutil,uuid
+    if runtime not in ("cnf","vodka") or reason not in ("launch","checkpoint","exit","transfer","restore","update","delete"):
+        raise ValueError("Invalid safety backup request.")
+    pid=settings.get("active_profile","default")
+    if not re.fullmatch(r"[a-z0-9-]+",pid):raise ValueError("Invalid backup profile.")
+    if not settings.get("larp_dir"):return ""
+    data=os.path.abspath(data_dir(settings))
+    container=os.path.abspath(_container_dir(data))
+    root=os.path.abspath(safety_root(settings_path))
+    if any(_paths_overlap(root,p) for p in (settings.get("larp_dir"),settings.get("game_dir"),data)):
+        raise ValueError("Safety backup folder overlaps runtime or game data.")
+    _sync_check_path(container)
+    protected=reason in ("transfer","restore","update","delete")
+    with _SAFETY_LOCK:
+        fingerprint=_safety_digest(container)
+        if fingerprint is None:return ""
+        parent=os.path.join(root,runtime,pid)
+        _sync_check_path(parent)
+        os.makedirs(parent,exist_ok=True)
+        completed=[]
+        for name in sorted(os.listdir(parent),reverse=True):
+            if not re.fullmatch(r"\d{20}-[0-9a-f]{12}",name):continue
+            folder=os.path.join(parent,name)
+            _sync_plain(folder,True)
+            try:
+                marker=os.path.join(folder,"backup.json")
+                _sync_plain(marker,False)
+                with open(marker,encoding="utf-8") as f:info=json.load(f)
+                if not isinstance(info,dict):continue
+            except (OSError,ValueError):continue
+            completed.append((folder,info))
+        # Only a verified matching copy can satisfy the backup requirement.
+        for folder,info in completed[:1] if not protected else completed:
+            if info.get("fingerprint")==fingerprint and info.get("source")==container and (not protected or info.get("protected")):
+                if _safety_digest(folder)==fingerprint:return folder
+        stage=tempfile.mkdtemp(prefix=".pending-",dir=parent)
+        try:
+            for part in _SAFETY_PARTS:
+                source=os.path.join(container,part)
+                if os.path.lexists(source):_sync_copy_plain(source,os.path.join(stage,part))
+            if _safety_digest(stage)!=fingerprint or _safety_digest(container)!=fingerprint:
+                raise ValueError("Save changed while making the safety backup. Try again after the game closes.")
+            from datetime import datetime
+            name=datetime.now().strftime("%Y%m%d%H%M%S%f")+"-"+uuid.uuid4().hex[:12]
+            final=os.path.join(parent,name)
+            _sync_json_write(os.path.join(stage,"backup.json"),{"runtime":runtime,"profile":pid,"source":container,"fingerprint":fingerprint,"reason":reason,"protected":protected,"time":time.time()})
+            os.replace(stage,final)
+        finally:
+            if os.path.isdir(stage):shutil.rmtree(stage,ignore_errors=True)
+        # 20 rolling copies, plus non-pruned pre-transfer/restore/update/delete copies.
+        # Only remove recognized, completed routine backups from this profile.
+        ordinary=[folder for folder,info in completed if info.get("protected") is False]
+        for old in ordinary[20 if protected else 19:]:
+            shutil.rmtree(old,ignore_errors=True)
+        return final
